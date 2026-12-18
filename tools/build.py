@@ -42,6 +42,21 @@ def vimg(path):
 E = html.escape
 LANGS = ('uk', 'ru')
 TODAY = datetime.date.today().isoformat()
+HIDE_FUTURE = os.environ.get('ZRN_HIDE_FUTURE') == '1'     # ZRN_HIDE_FUTURE=1: статті з published пізніше за сьогодні не потрапляють на сайт
+CLUSTERS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'content', 'clusters.json')
+TITLE_MAX = 60
+# суфікси title від довшого до коротшого; fit_title бере перший, з яким довжина ≤ 60
+POST_SUFFIXES = (' | Блог ZRN Coffee', ' | ZRN Coffee', '')
+PRODUCT_SUFFIXES = {'uk': (' — свіжообсмажена кава | ZRN Coffee', ' — свіжа кава | ZRN Coffee', ' | ZRN Coffee'),
+                    'ru': (' — свежеобжаренный кофе | ZRN Coffee', ' — свежий кофе | ZRN Coffee', ' | ZRN Coffee')}
+
+
+def fit_title(base, suffixes, limit=TITLE_MAX):
+    """Перший із варіантів «base + суфікс», довжина якого ≤ limit. Якщо жоден не влазить — найкоротший."""
+    for suf in suffixes:
+        if len(base + suf) <= limit:
+            return base + suf
+    return base + suffixes[-1]
 
 BREW_RU = {'Фільтр': 'Фильтр', 'Еспресо': 'Эспрессо', 'Автомат': 'Автомат', 'Турка': 'Турка', 'Гейзер': 'Гейзер',
            'Гейзерна': 'Гейзер', 'Френч-прес': 'Френч-пресс', 'З молоком': 'С молоком'}
@@ -176,6 +191,22 @@ def load():
                 if not a[k].get(lang):
                     fail(f'стаття "{a["id"]}": у полі "{k}" немає тексту для "{lang}"')
     cat['posts'] = load_content_posts(cat) + cat['posts']
+    # майбутні дати: попередження в логу; з ZRN_HIDE_FUTURE=1 такі статті (published > сьогодні) не потрапляють на сайт
+    future = [a['id'] for a in cat['posts'] if a.get('published', '') > TODAY or a.get('updated', '') > TODAY]
+    if future:
+        sys.stderr.write('Увага: статті з датою published/updated пізніше за сьогодні (' + TODAY + '): ' + ', '.join(future) + '\n')
+    cat['_hidden'] = []
+    if HIDE_FUTURE:
+        cat['_hidden'] = [a['id'] for a in cat['posts'] if a.get('published', '') > TODAY]
+        cat['posts'] = [a for a in cat['posts'] if a['id'] not in cat['_hidden']]
+        if cat['_hidden']:
+            sys.stderr.write('ZRN_HIDE_FUTURE=1: приховано статті: ' + ', '.join(cat['_hidden']) + '\n')
+            hid = set(cat['_hidden'])
+            for a in cat['posts']:
+                txt = json.dumps(a, ensure_ascii=False)
+                bad = sorted({m for m in re.findall(r'/blog/([a-z0-9-]+)/', txt) if m in hid})
+                if bad:
+                    sys.stderr.write(f'Увага: стаття "{a["id"]}" посилається на приховану: ' + ', '.join(f'/blog/{b}/' for b in bad) + '\n')
     for a in cat['posts']:
         for pid in a.get('products', []):
             if pid not in {p['id'] for p in cat['products']}:
@@ -533,7 +564,7 @@ UI = {
                variety='Різновид', process='Обробка', roast='Обсмаження', comp='Склад', brew='Як заварювати', notes='Смак',
                taste_h='Смак', taste_note='Оцінка обсмажувальника за шкалою від 1 до 5.',
                acid='Кислотність', sweet='Солодкість', bitter='Гіркота', body='Тіло', light='світле', dark='темне',
-               origin_h='Походження та обробка', ship_h='Доставка та гарантія', similar='Спробуйте також', allc='Усі сорти',
+               origin_h='Походження та обробка', ship_h='Доставка та гарантія', aboutPosts='Читайте про цей сорт', similar='Спробуйте також', allc='Усі сорти',
                from_='від ', more='Читайте також', toShop='До каталогу', read='Читати',
                fresh='Обсмажуємо після замовлення, доставка по Україні', foot='Мікроростерня ZRN · Обсмажуємо після замовлення',
                mail='Написати на пошту', craft='Craft Micro Roastery', h1='Кава ', tTitle=' — свіжообсмажена кава | ZRN Coffee',
@@ -547,7 +578,7 @@ UI = {
                variety='Разновидность', process='Обработка', roast='Обжарка', comp='Состав', brew='Как заваривать', notes='Вкус',
                taste_h='Вкус', taste_note='Оценка обжарщика по шкале от 1 до 5.',
                acid='Кислотность', sweet='Сладость', bitter='Горечь', body='Тело', light='светлая', dark='тёмная',
-               origin_h='Происхождение и обработка', ship_h='Доставка и гарантия', similar='Попробуйте также', allc='Все сорта',
+               origin_h='Происхождение и обработка', ship_h='Доставка и гарантия', aboutPosts='Читайте про этот сорт', similar='Попробуйте также', allc='Все сорта',
                from_='от ', more='Читайте также', toShop='В каталог', read='Читать',
                fresh='Обжариваем после заказа, доставка по Украине', foot='Микрообжарочная ZRN · Обжариваем после заказа',
                mail='Написать на почту', craft='Craft Micro Roastery', h1='Кофе ', tTitle=' — свежеобжаренный кофе | ZRN Coffee',
@@ -1237,6 +1268,60 @@ class Site:
         m = re.search(r"ORDER_SHEET_URL = '([^']*)'", index_src)
         self.sheet_url = m.group(1) if m else ''
         self.out = {}
+        self.clusters, self.order = self.load_clusters()
+        self.title_log = []      # (кінд, id, мова, довжина без суфікса, довжина title, title) — для звіту в кінці збірки
+        self.related_log = {}    # id статті -> список id пов'язаних (для звіту)
+
+    # --- кластери для «Читайте також»
+    @staticmethod
+    def load_clusters():
+        """content/clusters.json -> ({літера: {name, hub, articles}}, {адреса: номер у плані}). Немає файлу — порожньо (працює як раніше)."""
+        if not os.path.exists(CLUSTERS_FILE):
+            return {}, {}
+        try:
+            raw = json.load(open(CLUSTERS_FILE, encoding='utf-8'))
+        except json.JSONDecodeError as e:
+            fail(f'content/clusters.json: некоректний JSON — рядок {e.lineno}, позиція {e.colno}: {e.msg}')
+        clusters = {k: v for k, v in raw.items() if not k.startswith('_') and isinstance(v, dict)}
+        for k, v in clusters.items():
+            if not v.get('hub') or not isinstance(v.get('articles', []), list):
+                fail(f'content/clusters.json: кластер "{k}" має містити "hub" і список "articles"')
+        return clusters, raw.get('_order', {})
+
+    def related_posts(self, a, limit=4):
+        """Пов'язані статті для «Читайте також». Детерміновано.
+        Нова стаття: 0) її власне поле "related" (по порядку); 1) хаби її кластерів (не більше двох), якщо вона сама не хаб;
+        2) інші статті зі спільними кластерами: більше спільних кластерів — раніше, потім ближчий номер у плані;
+        3) якщо вийшло менше 3 — найсвіжіші. Усього до limit. Старі статті з catalog.json — як раніше (перші 3 за датою)."""
+        others = [y for y in self.posts if y['id'] != a['id']]
+        if not a.get('_new'):
+            return others[:3]
+        by_id = {y['id']: y for y in others}
+        out = []
+
+        def add(pid):
+            if pid in by_id and pid != a['id'] and pid not in [y['id'] for y in out] and len(out) < limit:
+                out.append(by_id[pid])
+        for pid in a.get('related', []):
+            add(pid)
+        mine = [k for k, c in self.clusters.items() if a['id'] == c['hub'] or a['id'] in c.get('articles', [])]
+        hubs = [self.clusters[k]['hub'] for k in mine if self.clusters[k]['hub'] != a['id']]
+        for pid in hubs[:2]:
+            add(pid)
+        num = self.order.get(a['id'], 0)
+        pool = []
+        for y in others:
+            shared = sum(1 for k in mine if y['id'] == self.clusters[k]['hub'] or y['id'] in self.clusters[k].get('articles', []))
+            if shared:
+                pool.append((-shared, abs(self.order.get(y['id'], 10 ** 6) - num), self.order.get(y['id'], 10 ** 6), y['id']))
+        for _, _, _, pid in sorted(pool):
+            add(pid)
+        for y in others:                      # others уже відсортовані за published (нові — раніше)
+            if len(out) >= 3:
+                break
+            add(y['id'])
+        self.related_log[a['id']] = [y['id'] for y in out]
+        return out
 
     # --- адреси
     def p_url(self, lang, pid): return f"{self.url}{UI[lang]['pre']}/coffee/{pid}/"
@@ -1373,7 +1458,8 @@ class Site:
             for p in self.prods:
                 name = p['name']
                 notes = p['notes'][lang]
-                title = f"{u['h1']}{name}{u['tTitle']}"
+                title = fit_title(f"{u['h1']}{name}", PRODUCT_SUFFIXES[lang])
+                self.title_log.append(('сорт', p['id'], lang, len(f"{u['h1']}{name}"), len(title), title))
                 desc = self.short(f"{u['h1']}{name}: {notes}. {p['region'][lang]}. {u['fresh']}. {p['w1']} {u['g']} — {p['price1']} ₴.", 158)
                 img = f"{self.url}/{p['img']}"
                 canonical = self.p_url(lang, p['id'])
@@ -1430,6 +1516,13 @@ class Site:
                     return (f'<a class="mini" href="{u["pre"]}/coffee/{q["id"]}/"><img src="/{q["img"]}" alt="{E(q["alt"])}" width="120" height="120" loading="lazy">'
                             f'<span>{E(q["name"])}</span><small>{E(q["notes"][lang])}</small><em>{u["from_"]}{q["price1"]} ₴</em></a>')
                 allc = ' · '.join(f'<a href="{u["pre"]}/coffee/{q["id"]}/">{E(q["name"])}</a>' for q in self.prods if q['id'] != p['id'])
+                # статті, у яких цей сорт указано в полі products (до 4, свіжіші першими); немає статей — секції немає
+                about_posts = [y for y in self.posts if p['id'] in y.get('products', [])][:4]
+                about_html = ''
+                if about_posts:
+                    about_html = (f'  <section class="wide">\n    <h2>{u["aboutPosts"]}</h2>\n    <div class="posts">\n' +
+                                  ''.join(f'<a class="post" href="{u["pre"]}/blog/{y["id"]}/"><small>{E(y["k"][lang])}</small><h3>{E(y["title"][lang])}</h3>'
+                                          f'<p>{E(y["excerpt"][lang])}</p></a>\n' for y in about_posts) + '    </div>\n  </section>\n')
                 h += f'''<nav class="crumbs" aria-label="breadcrumb"><a href="{shop}">ZRN Coffee</a> › <a href="{shop}#{sect}">{u['blends'] if p['type'] == 'blend' else u['catalog']}</a> › <span>{E(name)}</span></nav>
 <article class="product">
   <div class="p-grid">
@@ -1471,7 +1564,7 @@ class Site:
     <h2>{u['ship_h']}</h2>
     <ul class="ticks">{ship}</ul>
   </section>
-  <section class="wide">
+{about_html}  <section class="wide">
     <h2>{u['similar']}</h2>
     <div class="minis">{''.join(mini(q) for q in self.similar(p))}</div>
     <p class="allc">{u['allc']}: {allc}</p>
@@ -1595,10 +1688,11 @@ class Site:
             h += '</div>\n' + self.footer(lang)
             self.write(f"{u['pre'].strip('/')}/blog/index.html".lstrip('/'), h)
             for a in self.posts:
-                title = a['title'][lang] + u['postSuf']
+                title = fit_title(a['title'][lang], POST_SUFFIXES)
+                self.title_log.append(('стаття', a['id'], lang, len(a['title'][lang]), len(title), title))
                 canonical = self.b_url(lang, a['id'])
                 alts = {'uk': self.b_url('uk', a['id']), 'ru': self.b_url('ru', a['id']), 'x-default': self.b_url('uk', a['id'])}
-                rel = [y for y in self.posts if y['id'] != a['id']]
+                rel = self.related_posts(a)
                 if a.get('_new'):
                     desc = self.short(a['excerpt'][lang], 158)
                     body, imgs, words, T = self.post_body(lang, a)
@@ -1639,7 +1733,7 @@ class Site:
                           f'  <p><a class="btn" href="{home}#catalog">{u["toShop"]}</a></p>\n</article>\n')
                 h += f'<section class="more"><h2>{u["more"]}</h2><div class="posts">\n'
                 h += ''.join(f'<a class="post" href="{u["pre"]}/blog/{y["id"]}/"><small>{E(y["k"][lang])}</small><h3>{E(y["title"][lang])}</h3>'
-                             f'<p>{E(y["excerpt"][lang])}</p></a>' for y in rel[:3]) + '</div></section>\n'
+                             f'<p>{E(y["excerpt"][lang])}</p></a>' for y in rel) + '</div></section>\n'
                 h += self.footer(lang)
                 self.write(f"{u['pre'].strip('/')}/blog/{a['id']}/index.html".lstrip('/'), h)
 
@@ -1830,29 +1924,54 @@ class Site:
         self.write('ru/index.html', h)
 
     def sitemap(self):
-        def entry(loc, alts, prio, freq, lastmod=None):
-            x = f"  <url>\n    <loc>{loc}</loc>\n    <lastmod>{lastmod or TODAY}</lastmod>\n    <changefreq>{freq}</changefreq>\n    <priority>{prio}</priority>\n"
+        """sitemap.xml: <lastmod> лише там, де є реальна дата зміни (статті; індекс блогу — найпізніша дата статей).
+        <changefreq> і <priority> Google ігнорує, тому їх немає. Зв'язки hreflang збережено."""
+        def entry(loc, alts, lastmod=None):
+            x = f"  <url>\n    <loc>{loc}</loc>\n"
+            if lastmod:
+                x += f"    <lastmod>{lastmod}</lastmod>\n"
             for k, v in alts.items():
                 x += f'    <xhtml:link rel="alternate" hreflang="{k}" href="{v}"/>\n'
             return x + '  </url>\n'
         sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
         ma = {'uk': self.url + '/', 'ru': self.url + '/ru/', 'x-default': self.url + '/'}
-        sm += entry(self.url + '/', ma, '1.0', 'weekly') + entry(self.url + '/ru/', ma, '0.8', 'weekly')
+        sm += entry(self.url + '/', ma) + entry(self.url + '/ru/', ma)
         for p in self.prods:
             a = {'uk': self.p_url('uk', p['id']), 'ru': self.p_url('ru', p['id']), 'x-default': self.p_url('uk', p['id'])}
-            sm += entry(a['uk'], a, '0.9', 'weekly') + entry(a['ru'], a, '0.7', 'weekly')
+            sm += entry(a['uk'], a) + entry(a['ru'], a)
         bi = {'uk': self.blog_idx('uk'), 'ru': self.blog_idx('ru'), 'x-default': self.blog_idx('uk')}
-        sm += entry(bi['uk'], bi, '0.7', 'weekly') + entry(bi['ru'], bi, '0.5', 'weekly')
+        dates = [a_['updated'] for a_ in self.posts if a_.get('updated')]
+        blog_lm = max(dates) if dates else None
+        sm += entry(bi['uk'], bi, blog_lm) + entry(bi['ru'], bi, blog_lm)
         for a_ in self.posts:
             a = {'uk': self.b_url('uk', a_['id']), 'ru': self.b_url('ru', a_['id']), 'x-default': self.b_url('uk', a_['id'])}
             lm = a_.get('updated')
-            sm += entry(a['uk'], a, '0.7' if a_.get('_new') else '0.6', 'monthly', lm) + entry(a['ru'], a, '0.6' if a_.get('_new') else '0.5', 'monthly', lm)
+            sm += entry(a['uk'], a, lm) + entry(a['ru'], a, lm)
         if CW:
             ci = {'uk': f'{self.url}/calculator/', 'ru': f'{self.url}/ru/calculator/', 'x-default': f'{self.url}/calculator/'}
-            sm += entry(ci['uk'], ci, '0.8', 'monthly') + entry(ci['ru'], ci, '0.6', 'monthly')
+            sm += entry(ci['uk'], ci) + entry(ci['ru'], ci)
         for path in ('oferta', 'privacy'):
-            sm += entry(f'{self.url}/{path}/', {}, '0.3', 'yearly')
+            sm += entry(f'{self.url}/{path}/', {})
         self.write('sitemap.xml', sm + '</urlset>\n')
+
+    def report(self):
+        """Звіт у кінці збірки: довгі заголовки, довжини title сортів, пов'язані статті."""
+        long_ = [(k, i, lang, n) for k, i, lang, n, _, _ in self.title_log if n > TITLE_MAX]
+        print(f'\n== Заголовки без суфікса довші за {TITLE_MAX} знаків ==')
+        for k, i, lang, n in long_:
+            print(f'  {k} {i} [{lang}]: {n}')
+        if not long_:
+            print('  немає')
+        print(f'\n== Довжини title сортів (макс. {TITLE_MAX}) ==')
+        print('  id          мова  без суфікса  title')
+        for k, i, lang, n, t, title in self.title_log:
+            if k == 'сорт':
+                print(f'  {i:<11} {lang}    {n:>3}          {t:>3}  {title}')
+        pt = [(i, lang, t) for k, i, lang, n, t, _ in self.title_log if k == 'стаття' and t > TITLE_MAX]
+        print(f'\n  title статей довші за {TITLE_MAX} (навіть без суфікса): ' + (', '.join(f'{i}[{lang}]={t}' for i, lang, t in pt) or 'немає'))
+        print('\n== «Читайте також»: пов\'язані статті ==')
+        for aid, rel in self.related_log.items():
+            print(f'  {aid}\n      → ' + ', '.join(rel))
 
 
 CSS = '''/* ZRN Coffee — стилі окремих сторінок сортів і блогу (генерується tools/build.py) */
@@ -2034,6 +2153,7 @@ def main():
     site.home_ru()
     site.merchant_feed()
     site.sitemap()
+    site.report()
     site.write('pages.css', CSS + SB_CSS + GAL_CSS + BLOG_CSS + (CW.CALC_CSS if CW else ''))
     if CW:
         site.write('calc.js', CW.js())
