@@ -1254,6 +1254,7 @@ class Site:
     def __init__(self, cat, index_src):
         self.cat = cat
         self.url = cat['site']['url'].rstrip('/')
+        self.cat_site = cat['site']
         self.tg = cat['site']['telegram']
         self.email = cat['site']['email']
         self.phones = cat['site'].get('phones', [])
@@ -1451,6 +1452,14 @@ class Site:
 
     # --- сорти
     def product_pages(self):
+        # shipFee (грн) — необов'язкове число в catalog.json → site; без нього shippingRate не виводимо
+        ship_fee = self.cat_site.get('shipFee')
+        if isinstance(ship_fee, bool) or not isinstance(ship_fee, (int, float)) or ship_fee < 0:
+            if ship_fee is not None:
+                print('Увага: site.shipFee має бути числом ≥ 0 — ігнорую', file=sys.stderr)
+            ship_fee = None
+        if ship_fee is None:
+            print('Увага: shipFee не задано — shippingRate пропущено', file=sys.stderr)
         for lang in LANGS:
             u = UI[lang]
             other = 'ru' if lang == 'uk' else 'uk'
@@ -1467,20 +1476,32 @@ class Site:
                 shop = '/' if lang == 'uk' else '/ru/'
                 buy_href = ('/?buy=' if lang == 'uk' else '/ru/?buy=') + p['id']
                 sect = 'blends' if p['type'] == 'blend' else 'catalog'
-                offers = [{'@type': 'Offer', 'name': f"{w} {u['g']}", 'priceCurrency': 'UAH', 'price': str(pr),
+                def ship_details():
+                    base = {'@type': 'OfferShippingDetails',
+                            'shippingDestination': {'@type': 'DefinedRegion', 'addressCountry': 'UA'},
+                            'deliveryTime': {'@type': 'ShippingDeliveryTime',
+                                             'handlingTime': {'@type': 'QuantitativeValue', 'minValue': 0, 'maxValue': 1, 'unitCode': 'DAY'},
+                                             'transitTime': {'@type': 'QuantitativeValue', 'minValue': 1, 'maxValue': 3, 'unitCode': 'DAY'}}}
+                    if ship_fee is None:
+                        return base
+                    free = SETTINGS['freeShip']
+                    paid = dict(base, shippingRate={'@type': 'MonetaryAmount', 'value': ship_fee, 'currency': 'UAH'},
+                                shippingConditions={'@type': 'ShippingConditions',
+                                                    'orderValue': {'@type': 'MonetaryAmount', 'maxValue': free - 1, 'currency': 'UAH'}})
+                    freeship = dict(base, shippingRate={'@type': 'MonetaryAmount', 'value': 0, 'currency': 'UAH'},
+                                    shippingConditions={'@type': 'ShippingConditions',
+                                                        'orderValue': {'@type': 'MonetaryAmount', 'minValue': free, 'currency': 'UAH'}})
+                    return [paid, freeship]
+                offers = [{'@type': 'Offer', 'sku': f"{p['id']}-{w}", 'name': f"{w} {u['g']}", 'priceCurrency': 'UAH', 'price': str(pr),
                            'availability': 'https://schema.org/InStock', 'itemCondition': 'https://schema.org/NewCondition', 'url': canonical,
-                           'shippingDetails': {'@type': 'OfferShippingDetails',
-                                               'shippingDestination': {'@type': 'DefinedRegion', 'addressCountry': 'UA'},
-                                               'deliveryTime': {'@type': 'ShippingDeliveryTime',
-                                                                'handlingTime': {'@type': 'QuantitativeValue', 'minValue': 0, 'maxValue': 1, 'unitCode': 'DAY'},
-                                                                'transitTime': {'@type': 'QuantitativeValue', 'minValue': 1, 'maxValue': 3, 'unitCode': 'DAY'}}},
+                           'shippingDetails': ship_details(),
                            'hasMerchantReturnPolicy': {'@type': 'MerchantReturnPolicy', 'applicableCountry': 'UA',
                                                        'returnPolicyCategory': 'https://schema.org/MerchantReturnFiniteReturnWindow',
                                                        'merchantReturnDays': 14,
                                                        'returnMethod': 'https://schema.org/ReturnByMail',
                                                        'returnFees': 'https://schema.org/ReturnFeesCustomerResponsibility'}}
                           for w, pr in ((p['w1'], p['price1']), (p['w2'], p['price2']))]
-                ld_prod = {'@context': 'https://schema.org', '@type': 'Product', 'name': name, 'sku': p['id'], 'image': ([img] + [f"{self.url}/{g}" for g in p.get('gallery', [])]) if p.get('gallery') else img,
+                ld_prod = {'@context': 'https://schema.org', '@type': 'Product', 'name': name, 'image': ([img] + [f"{self.url}/{g}" for g in p.get('gallery', [])]) if p.get('gallery') else img,
                            'description': self.short(f"{notes}. {p['info'][lang]}", 300), 'category': 'Coffee', 'url': canonical,
                            'brand': {'@type': 'Brand', 'name': 'ZRN Coffee'}, 'offers': offers}
                 ld_bc = self.crumbs([('ZRN Coffee', self.main(lang)),
