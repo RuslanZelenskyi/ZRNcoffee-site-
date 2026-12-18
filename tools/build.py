@@ -45,6 +45,8 @@ TODAY = datetime.date.today().isoformat()
 HIDE_FUTURE = os.environ.get('ZRN_HIDE_FUTURE') == '1'     # ZRN_HIDE_FUTURE=1: статті з published пізніше за сьогодні не потрапляють на сайт
 CLUSTERS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'content', 'clusters.json')
 TITLE_MAX = 60
+LANDINGS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'content', 'landings.json')
+LAND_BASE = 'kupyty-kavu'      # /kupyty-kavu/… — комерційні підбірки (UA без префікса, RU з /ru/)
 # суфікси title від довшого до коротшого; fit_title бере перший, з яким довжина ≤ 60
 POST_SUFFIXES = (' | Блог ZRN Coffee', ' | ZRN Coffee', '')
 PRODUCT_SUFFIXES = {'uk': (' — свіжообсмажена кава | ZRN Coffee', ' — свіжа кава | ZRN Coffee', ' | ZRN Coffee'),
@@ -564,7 +566,7 @@ UI = {
                variety='Різновид', process='Обробка', roast='Обсмаження', comp='Склад', brew='Як заварювати', notes='Смак',
                taste_h='Смак', taste_note='Оцінка обсмажувальника за шкалою від 1 до 5.',
                acid='Кислотність', sweet='Солодкість', bitter='Гіркота', body='Тіло', light='світле', dark='темне',
-               origin_h='Походження та обробка', ship_h='Доставка та гарантія', aboutPosts='Читайте про цей сорт', similar='Спробуйте також', allc='Усі сорти',
+               origin_h='Походження та обробка', ship_h='Доставка та гарантія', aboutPosts='Читайте про цей сорт', buyCoffee='Купити каву', landList='Сорти в підбірці', landGuide='Читайте докладніше', landFaq='Питання й відповіді', landMore='Інші підбірки', similar='Спробуйте також', allc='Усі сорти',
                from_='від ', more='Читайте також', toShop='До каталогу', read='Читати',
                fresh='Обсмажуємо після замовлення, доставка по Україні', foot='Мікроростерня ZRN · Обсмажуємо після замовлення',
                mail='Написати на пошту', craft='Craft Micro Roastery', h1='Кава ', tTitle=' — свіжообсмажена кава | ZRN Coffee',
@@ -578,7 +580,7 @@ UI = {
                variety='Разновидность', process='Обработка', roast='Обжарка', comp='Состав', brew='Как заваривать', notes='Вкус',
                taste_h='Вкус', taste_note='Оценка обжарщика по шкале от 1 до 5.',
                acid='Кислотность', sweet='Сладость', bitter='Горечь', body='Тело', light='светлая', dark='тёмная',
-               origin_h='Происхождение и обработка', ship_h='Доставка и гарантия', aboutPosts='Читайте про этот сорт', similar='Попробуйте также', allc='Все сорта',
+               origin_h='Происхождение и обработка', ship_h='Доставка и гарантия', aboutPosts='Читайте про этот сорт', buyCoffee='Купить кофе', landList='Сорта в подборке', landGuide='Читайте подробнее', landFaq='Вопросы и ответы', landMore='Другие подборки', similar='Попробуйте также', allc='Все сорта',
                from_='от ', more='Читайте также', toShop='В каталог', read='Читать',
                fresh='Обжариваем после заказа, доставка по Украине', foot='Микрообжарочная ZRN · Обжариваем после заказа',
                mail='Написать на почту', craft='Craft Micro Roastery', h1='Кофе ', tTitle=' — свежеобжаренный кофе | ZRN Coffee',
@@ -1225,6 +1227,27 @@ BLOG_CSS = r"""
 @media(max-width:520px){.author{flex-direction:column}.article.rich h2{font-size:1.3rem}}
 """
 
+LAND_CSS = r"""
+/* підбірки /kupyty-kavu/… */
+.land-intro{max-width:70ch}
+.lcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin:6px 0 10px}
+.lcard{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.lcard img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;background:var(--dark)}
+.lc-b{display:flex;flex-direction:column;gap:6px;padding:12px 14px 14px;flex:1}
+.lc-b h3{font-size:1.1rem}
+.lc-b h3 a{color:var(--ink);text-decoration:none}
+.lc-b h3 a:hover{color:var(--gold)}
+.lc-n{margin:0!important;font-size:.88rem;line-height:1.4;color:var(--sub)}
+.lc-p{margin:0!important;font-weight:600;color:var(--gold-soft)!important}
+.lc-b .btn{margin-top:auto;min-height:44px;padding:0 14px;font-size:.92rem;text-align:center}
+.lc-img{display:block}
+@media(max-width:560px){.lcards{grid-template-columns:1fr;gap:12px}.lcard{flex-direction:row}.lc-img{flex:0 0 112px}.lcard img{width:112px;height:100%;aspect-ratio:auto;min-height:150px}.lc-b{padding:10px 12px}.lc-b h3{font-size:1rem}}
+.land-faq h3{font-size:1.05rem;margin:18px 0 6px}
+.land-faq h3:first-of-type{margin-top:0}
+a.chip{color:var(--ink);text-decoration:none}
+a.chip:hover{border-color:var(--gold)}
+"""
+
 GAL_CSS = """
 .gal{position:relative;min-width:0}
 .gal-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:12px;overscroll-behavior-x:contain}
@@ -1272,6 +1295,8 @@ class Site:
         self.clusters, self.order = self.load_clusters()
         self.title_log = []      # (кінд, id, мова, довжина без суфікса, довжина title, title) — для звіту в кінці збірки
         self.related_log = {}    # id статті -> список id пов'язаних (для звіту)
+        self.landings = self.load_landings()    # підбірки /kupyty-kavu/… з content/landings.json
+        self.land_sel = {}                      # slug -> [id сортів] (для звіту про дублі й sitemap)
 
     # --- кластери для «Читайте також»
     @staticmethod
@@ -1323,6 +1348,67 @@ class Site:
             add(y['id'])
         self.related_log[a['id']] = [y['id'] for y in out]
         return out
+
+    # --- підбірки /kupyty-kavu/…
+    @staticmethod
+    def load_landings():
+        """content/landings.json -> список підбірок. Немає файлу — підбірок немає (сайт збирається як раніше)."""
+        if not os.path.exists(LANDINGS_FILE):
+            return []
+        try:
+            raw = json.load(open(LANDINGS_FILE, encoding='utf-8'))
+        except json.JSONDecodeError as e:
+            fail(f'content/landings.json: некоректний JSON — рядок {e.lineno}, позиція {e.colno}: {e.msg}')
+        pages = raw.get('pages') if isinstance(raw, dict) else None
+        if not isinstance(pages, list):
+            fail('content/landings.json: очікується {"pages": [ ... ]}')
+        seen = set()
+        for i, pg in enumerate(pages, 1):
+            slug = pg.get('slug')
+            if not isinstance(slug, str) or not re.fullmatch(r'[a-z0-9-]*', slug):
+                fail(f'content/landings.json: підбірка №{i}: "slug" — латиниця, цифри, дефіс (порожній = головна підбірка)')
+            if slug in seen:
+                fail(f'content/landings.json: slug "{slug}" повторюється')
+            seen.add(slug)
+            f = pg.get('filter')
+            if not isinstance(f, dict) or len(f) != 1 or next(iter(f)) not in ('all', 'type', 'brew'):
+                fail(f'content/landings.json: "{slug}": filter має бути {{"all":true}}, {{"type":"mono"|"blend"}} або {{"brew":"…"}}')
+            for k in ('title', 'description', 'h1', 'intro', 'faq'):
+                v = pg.get(k)
+                if not isinstance(v, dict) or not all(v.get(lg) for lg in LANGS):
+                    fail(f'content/landings.json: "{slug}": поле "{k}" має містити uk і ru')
+        return pages
+
+    def land_url(self, lang, slug=''):
+        return f"{self.url}{UI[lang]['pre']}/{LAND_BASE}/" + (f'{slug}/' if slug else '')
+
+    def land_for_type(self, typ):
+        for pg in self.landings:
+            if pg['filter'] == {'type': typ}:
+                return pg
+        return None
+
+    def land_products(self, pg):
+        """Сорти підбірки в порядку близькості до теми: еспресо/турка — більше тіла й менше кислотності вище; фільтр — навпаки; решта — порядок каталогу."""
+        f = pg['filter']
+        if f.get('all'):
+            lst = list(self.prods)
+        elif 'type' in f:
+            lst = [p for p in self.prods if p['type'] == f['type']]
+        else:
+            if f['brew'] not in self.cat['brewGuide']:
+                fail(f'content/landings.json: "{pg["slug"]}": способу заварювання "{f["brew"]}" немає в catalog.json → brewGuide')
+            lst = [p for p in self.prods if f['brew'] in p.get('brew', [])]
+        b = f.get('brew')
+        if b in ('Еспресо', 'Турка'):
+            lst.sort(key=lambda p: -(p['taste']['body'] - p['taste']['acid']))      # sort стабільний: при рівності — як у каталозі
+        elif b == 'Фільтр':
+            lst.sort(key=lambda p: -(p['taste']['acid'] - p['taste']['body']))
+        return lst
+
+    @staticmethod
+    def fill(txt):
+        return txt.replace('{free}', str(SETTINGS['freeShip']))
 
     # --- адреси
     def p_url(self, lang, pid): return f"{self.url}{UI[lang]['pre']}/coffee/{pid}/"
@@ -1416,6 +1502,7 @@ class Site:
             return f'+{d[:2]} {d[2:5]} {d[5:8]} {d[8:10]} {d[10:12]}' if len(d) == 12 else ph
         phones_html = ' '.join(f'<a href="tel:{ph}">{fmt(ph)}</a>' for ph in self.phones)
         city_html = f'<div class="foot-city">{"м." if lang == "uk" else "г."} {self.city.get(lang, "")}{" · відправляємо по всій Україні" if lang == "uk" else " · отправляем по всей Украине"}</div>' if self.city.get(lang) else ''
+        buy_link = (f'<a href="{self.land_url(lang).replace(self.url, "")}">{u["buyCoffee"]}</a>\n      ' if self.landings else '')
         sub_foot = (f'<a href="{u["pre"]}/subscription/">{"Моя підписка" if lang == "uk" else "Моя подписка"}</a>') if SETTINGS['sub']['on'] else ''
         return f'''</main>
 <footer class="site-foot">
@@ -1425,7 +1512,7 @@ class Site:
     <div class="foot-city">ZRN Coffee Roasters · zrncoffee.com.ua</div>
     <div class="foot-links">
       <a href="{home}">ZRN Coffee Roasters</a>
-      <a href="{u['pre']}/blog/">{u['blog']}</a>{calc_link}
+      {buy_link}<a href="{u['pre']}/blog/">{u['blog']}</a>{calc_link}
       <a href="{self.tg}" rel="noopener">Telegram</a>
       {f'<a href="{self.insta}" rel="noopener me">Instagram</a>' if self.insta else ''}
       <a href="mailto:{self.email}">{u['mail']}</a>
@@ -1504,8 +1591,11 @@ class Site:
                 ld_prod = {'@context': 'https://schema.org', '@type': 'Product', 'name': name, 'image': ([img] + [f"{self.url}/{g}" for g in p.get('gallery', [])]) if p.get('gallery') else img,
                            'description': self.short(f"{notes}. {p['info'][lang]}", 300), 'category': 'Coffee', 'url': canonical,
                            'brand': {'@type': 'Brand', 'name': 'ZRN Coffee'}, 'offers': offers}
+                lt = self.land_for_type(p['type'])
+                sect_url = self.land_url(lang, lt['slug']) if lt else self.main(lang) + '#' + sect       # крамб «Моносорти/Бленди» веде на підбірку
+                sect_href = sect_url.replace(self.url, '')
                 ld_bc = self.crumbs([('ZRN Coffee', self.main(lang)),
-                                     (u['blends'] if p['type'] == 'blend' else u['catalog'], self.main(lang) + '#' + sect), (name, canonical)])
+                                     (u['blends'] if p['type'] == 'blend' else u['catalog'], sect_url), (name, canonical)])
                 h = self.head(lang, title, desc, canonical, alts, 'product', img, [ld_prod, ld_bc])
                 h += self.header(lang, self.p_url(other, p['id']).replace(self.url, ''))
                 chips = ''.join(f'<span class="chip">{E(x.strip())}</span>' for x in notes.replace('，', ',').split(',') if x.strip())
@@ -1537,6 +1627,7 @@ class Site:
                     return (f'<a class="mini" href="{u["pre"]}/coffee/{q["id"]}/"><img src="/{q["img"]}" alt="{E(q["alt"])}" width="120" height="120" loading="lazy">'
                             f'<span>{E(q["name"])}</span><small>{E(q["notes"][lang])}</small><em>{u["from_"]}{q["price1"]} ₴</em></a>')
                 allc = ' · '.join(f'<a href="{u["pre"]}/coffee/{q["id"]}/">{E(q["name"])}</a>' for q in self.prods if q['id'] != p['id'])
+                allc_buy = (f' · <a href="{self.land_url(lang).replace(self.url, "")}">{u["buyCoffee"]}</a>' if self.landings else '')
                 # статті, у яких цей сорт указано в полі products (до 4, свіжіші першими); немає статей — секції немає
                 about_posts = [y for y in self.posts if p['id'] in y.get('products', [])][:4]
                 about_html = ''
@@ -1544,7 +1635,7 @@ class Site:
                     about_html = (f'  <section class="wide">\n    <h2>{u["aboutPosts"]}</h2>\n    <div class="posts">\n' +
                                   ''.join(f'<a class="post" href="{u["pre"]}/blog/{y["id"]}/"><small>{E(y["k"][lang])}</small><h3>{E(y["title"][lang])}</h3>'
                                           f'<p>{E(y["excerpt"][lang])}</p></a>\n' for y in about_posts) + '    </div>\n  </section>\n')
-                h += f'''<nav class="crumbs" aria-label="breadcrumb"><a href="{shop}">ZRN Coffee</a> › <a href="{shop}#{sect}">{u['blends'] if p['type'] == 'blend' else u['catalog']}</a> › <span>{E(name)}</span></nav>
+                h += f'''<nav class="crumbs" aria-label="breadcrumb"><a href="{shop}">ZRN Coffee</a> › <a href="{sect_href}">{u['blends'] if p['type'] == 'blend' else u['catalog']}</a> › <span>{E(name)}</span></nav>
 <article class="product">
   <div class="p-grid">
     {gal_html(p, lang)}
@@ -1588,7 +1679,7 @@ class Site:
 {about_html}  <section class="wide">
     <h2>{u['similar']}</h2>
     <div class="minis">{''.join(mini(q) for q in self.similar(p))}</div>
-    <p class="allc">{u['allc']}: {allc}</p>
+    <p class="allc">{u['allc']}: {allc}{allc_buy}</p>
   </section>
 </article>
 '''
@@ -1596,6 +1687,79 @@ class Site:
                     h += '<script>' + GAL_JS + '</script>\n'
                 h += self.footer(lang)
                 self.write(f"{u['pre'].strip('/')}/coffee/{p['id']}/index.html".lstrip('/'), h)
+
+    # --- підбірки /kupyty-kavu/…
+    def land_pages(self):
+        if not self.landings:
+            return
+        post_ids = {y['id'] for y in self.posts}
+        for pg in self.landings:
+            sel = self.land_products(pg)
+            if not sel:
+                sys.stderr.write(f'Увага: підбірка "{pg["slug"] or "/"}" порожня (жоден сорт не підходить під filter) — сторінку не створено\n')
+                continue
+            self.land_sel[pg['slug']] = [p['id'] for p in sel]
+        pages = [pg for pg in self.landings if pg['slug'] in self.land_sel]
+        for pg in pages:                                    # перевірки тексту, який редагує власник
+            sl = pg['slug'] or '/'
+            if pg['slug'] and pg['slug'] in post_ids:
+                sys.stderr.write(f'Увага: slug підбірки "{pg["slug"]}" збігається з адресою статті блогу\n')
+            if pg.get('guide') and pg['guide'] not in post_ids:
+                sys.stderr.write(f'Увага: підбірка "{sl}": статті guide "{pg["guide"]}" немає в content/posts — блок «Читайте докладніше» пропущено\n')
+            for lg in LANGS:
+                if len(pg['title'][lg]) > TITLE_MAX:
+                    sys.stderr.write(f'Увага: підбірка "{sl}" [{lg}]: title {len(pg["title"][lg])} знаків (> {TITLE_MAX})\n')
+                if len(pg['description'][lg]) > 170:
+                    sys.stderr.write(f'Увага: підбірка "{sl}" [{lg}]: description {len(pg["description"][lg])} знаків (> 170)\n')
+                if not 2 <= len(pg['intro'][lg]) <= 3 or any(not 40 <= len(t.split()) <= 70 for t in pg['intro'][lg]):
+                    sys.stderr.write(f'Увага: підбірка "{sl}" [{lg}]: intro має бути 2–3 абзаци по 40–70 слів\n')
+                if len(pg['faq'][lg]) != 3:
+                    sys.stderr.write(f'Увага: підбірка "{sl}" [{lg}]: має бути 3 питання FAQ\n')
+        for lang in LANGS:
+            u = UI[lang]
+            other = 'ru' if lang == 'uk' else 'uk'
+            for pg in pages:
+                slug = pg['slug']
+                sel = [p for p in self.prods if p['id'] in self.land_sel[slug]]
+                sel.sort(key=lambda p: self.land_sel[slug].index(p['id']))
+                canonical = self.land_url(lang, slug)
+                alts = {'uk': self.land_url('uk', slug), 'ru': self.land_url('ru', slug), 'x-default': self.land_url('uk', slug)}
+                title, desc, h1 = (self.fill(pg[k][lang]) for k in ('title', 'description', 'h1'))
+                root = self.land_url(lang)
+                crumb_items = [('ZRN Coffee', self.main(lang)), (u['buyCoffee'], root)] + ([(h1, canonical)] if slug else [])
+                items = [{'@type': 'ListItem', 'position': i + 1, 'url': self.p_url(lang, p['id']), 'name': p['name']} for i, p in enumerate(sel)]
+                ld = [{'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': h1, 'description': desc, 'url': canonical,
+                       'inLanguage': u['lang'], 'isPartOf': {'@type': 'WebSite', 'name': 'ZRN Coffee Roasters', 'url': self.url + '/'},
+                       'mainEntity': {'@type': 'ItemList', 'numberOfItems': len(items), 'itemListElement': items}},
+                      self.crumbs(crumb_items)]
+                h = self.head(lang, title, desc, canonical, alts, 'website', f"{self.url}/img/og.jpg", ld)
+                h += self.header(lang, self.land_url(other, slug).replace(self.url, ''))
+                home = '/' if lang == 'uk' else '/ru/'
+                crumbs = f'<a href="{home}">ZRN Coffee</a> › ' + (f'<a href="{root.replace(self.url, "")}">{u["buyCoffee"]}</a> › <span>{E(h1)}</span>' if slug else f'<span>{u["buyCoffee"]}</span>')
+                h += f'<nav class="crumbs" aria-label="breadcrumb">{crumbs}</nav>\n<h1>{E(h1)}</h1>\n<section class="land-intro">\n'
+                h += ''.join(f'  <p>{E(self.fill(t))}</p>\n' for t in pg['intro'][lang]) + '</section>\n'
+                h += f'<section class="wide">\n  <h2>{u["landList"]}</h2>\n  <div class="lcards">\n'
+                for p in sel:
+                    buy = ('/?buy=' if lang == 'uk' else '/ru/?buy=') + p['id']
+                    href = f'{u["pre"]}/coffee/{p["id"]}/'
+                    h += (f'    <article class="lcard"><a class="lc-img" href="{href}"><img src="/{p["img"]}" alt="{E(p["alt"])}" width="300" height="300" loading="lazy"></a>'
+                          f'<div class="lc-b"><h3><a href="{href}">{E(p["name"])}</a></h3><p class="lc-n">{E(p["notes"][lang])}</p>'
+                          f'<p class="lc-p">{u["from_"]}{p["price1"]} ₴</p><a class="btn" href="{buy}" rel="nofollow">{u["buy"]}</a></div></article>\n')
+                h += '  </div>\n</section>\n'
+                g = next((y for y in self.posts if y['id'] == pg.get('guide')), None)
+                if g:
+                    h += (f'<section class="wide">\n  <h2>{u["landGuide"]}</h2>\n  <div class="posts">\n'
+                          f'    <a class="post" href="{u["pre"]}/blog/{g["id"]}/"><small>{E(g["k"][lang])}</small><h3>{E(g["title"][lang])}</h3><p>{E(g["excerpt"][lang])}</p><span>{u["read"]} →</span></a>\n  </div>\n</section>\n')
+                h += f'<section class="land-faq">\n  <h2>{u["landFaq"]}</h2>\n'
+                h += ''.join(f'  <h3>{E(self.fill(x["q"]))}</h3>\n  <p>{E(self.fill(x["a"]))}</p>\n' for x in pg['faq'][lang])
+                h += '</section>\n'
+                nb = [q for q in pages if q['slug'] != slug]
+                if nb:
+                    h += (f'<section class="wide">\n  <h2>{u["landMore"]}</h2>\n  <div class="chips">'
+                          + ''.join(f'<a class="chip" href="{self.land_url(lang, q["slug"]).replace(self.url, "")}">{E(self.fill(q["h1"][lang]))}</a>' for q in nb)
+                          + '</div>\n</section>\n')
+                h += self.footer(lang)
+                self.write(f"{u['pre'].strip('/')}/{LAND_BASE}/{slug + '/' if slug else ''}index.html".lstrip('/'), h)
 
     # --- блог
     def img_ok(self, src):
@@ -1957,6 +2121,10 @@ class Site:
         sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
         ma = {'uk': self.url + '/', 'ru': self.url + '/ru/', 'x-default': self.url + '/'}
         sm += entry(self.url + '/', ma) + entry(self.url + '/ru/', ma)
+        for pg in self.landings:
+            if pg['slug'] in self.land_sel:
+                a = {'uk': self.land_url('uk', pg['slug']), 'ru': self.land_url('ru', pg['slug']), 'x-default': self.land_url('uk', pg['slug'])}
+                sm += entry(a['uk'], a) + entry(a['ru'], a)
         for p in self.prods:
             a = {'uk': self.p_url('uk', p['id']), 'ru': self.p_url('ru', p['id']), 'x-default': self.p_url('uk', p['id'])}
             sm += entry(a['uk'], a) + entry(a['ru'], a)
@@ -1990,6 +2158,20 @@ class Site:
                 print(f'  {i:<11} {lang}    {n:>3}          {t:>3}  {title}')
         pt = [(i, lang, t) for k, i, lang, n, t, _ in self.title_log if k == 'стаття' and t > TITLE_MAX]
         print(f'\n  title статей довші за {TITLE_MAX} (навіть без суфікса): ' + (', '.join(f'{i}[{lang}]={t}' for i, lang, t in pt) or 'немає'))
+        if self.land_sel:
+            names = {p['id']: p['name'] for p in self.prods}
+            print('\n== Підбірки /kupyty-kavu/: сорти й перетини ==')
+            keys = list(self.land_sel)
+            for k in keys:
+                print(f'  /{LAND_BASE}/{k + "/" if k else ""}  ({len(self.land_sel[k])}): ' + ', '.join(names[i] for i in self.land_sel[k]))
+            print('  Перетин пар (спільні сорти / об\'єднання = схожість за Жаккаром):')
+            for i, a in enumerate(keys):
+                for b in keys[i + 1:]:
+                    A, B = set(self.land_sel[a]), set(self.land_sel[b])
+                    jac = len(A & B) * 100 / len(A | B)
+                    print(f'    {a or "(усі)"} ∩ {b}: {len(A & B)} із {len(A | B)} = {jac:.0f}%')
+                    if jac > 80:
+                        sys.stderr.write(f'Увага: підбірки "{a or "kupyty-kavu"}" і "{b}" збігаються на {jac:.0f}% — подборки почти одинаковые, объедините\n')
         print('\n== «Читайте також»: пов\'язані статті ==')
         for aid, rel in self.related_log.items():
             print(f'  {aid}\n      → ' + ', '.join(rel))
@@ -2164,6 +2346,7 @@ def main():
     index_src = build_index(cat)
     site = Site(cat, index_src)
     site.product_pages()
+    site.land_pages()
     site.blog_pages()
     site.review_pages()
     site.status_pages()
@@ -2175,7 +2358,7 @@ def main():
     site.merchant_feed()
     site.sitemap()
     site.report()
-    site.write('pages.css', CSS + SB_CSS + GAL_CSS + BLOG_CSS + (CW.CALC_CSS if CW else ''))
+    site.write('pages.css', CSS + SB_CSS + GAL_CSS + BLOG_CSS + LAND_CSS + (CW.CALC_CSS if CW else ''))
     if CW:
         site.write('calc.js', CW.js())
     # версії для скидання кешу браузера й Cloudflare: ?v=хеш змінюється разом із вмістом
@@ -2202,6 +2385,19 @@ def main():
                     os.rmdir(os.path.dirname(f))
                 except OSError:
                     pass
+    # застарілі підбірки (видалені з landings.json)
+    for base in (LAND_BASE, 'ru/' + LAND_BASE):
+        broot = os.path.join(ROOT, base)
+        if not os.path.isdir(broot):
+            continue
+        for dp, dns, fns in os.walk(broot, topdown=False):
+            rel = os.path.relpath(os.path.join(dp, 'index.html'), ROOT).replace(os.sep, '/')
+            if 'index.html' in fns and rel not in keep:
+                os.remove(os.path.join(dp, 'index.html'))
+            try:
+                os.rmdir(dp)
+            except OSError:
+                pass
     for rel, content in site.out.items():
         full = os.path.join(ROOT, rel)
         os.makedirs(os.path.dirname(full), exist_ok=True)
