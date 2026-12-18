@@ -1,0 +1,177 @@
+{
+ "_help": "Кластери для блоку «Читайте також» (tools/build.py). Формат кластера: name, hub (адреса хаба), articles (адреси статей). Адреси, яких немає в content/posts, ігноруються. \"_order\" — номер статті в BLOG-PLAN (для «близькості номера»). Кластер G (довідкові) без статей: словник посилається на все, але окремої тематичної групи не утворює. Необов’язкове поле \"related\": [\"адреса\", ...] у JSON самої статті має пріоритет над цим алгоритмом.",
+ "A": {
+  "name": {
+   "uk": "Вибір кави",
+   "ru": "Выбор кофе"
+  },
+  "hub": "kava-dlya-turky-filtra-kavomashyny",
+  "articles": [
+   "kava-dlya-kavomashyny-zerno-chy-melena",
+   "kava-v-podarunok-lyubytelyu-kavy",
+   "monosort-chy-blend",
+   "kava-dlya-espreso",
+   "kapuchyno-latte-flet-vait",
+   "zerno-melena-kapsuly-rozchynna-kava",
+   "chomu-kava-dorozhchaye",
+   "kava-bez-kofeinu-dekaf"
+  ]
+ },
+ "B": {
+  "name": {
+   "uk": "Способи заварювання та рецепти",
+   "ru": "Способы заваривания и рецепты"
+  },
+  "hub": "skilky-kavy-na-chashku",
+  "articles": [
+   "kava-dlya-turky-filtra-kavomashyny",
+   "yak-pravylno-molotty-kavu",
+   "yak-zvaryty-kavu-v-turtsi",
+   "kold-bryu-ta-kholodna-kava",
+   "v60-retsept-yak-zavaryty-kavu",
+   "frenchpres-yak-zavaryty-kavu",
+   "aeropres-yak-zavaryty-kavu",
+   "heyzerna-kavovarka-yak-zavaryty-kavu",
+   "temperatura-vody-dlya-kavy",
+   "yake-moloko-dlya-kavy",
+   "rizhkova-kavovarka-yak-korystuvatysya",
+   "krapelna-kavovarka-nalashtuvannia-i-vybir",
+   "kemeks-retsept-ta-vidminnosti-vid-v60",
+   "yak-zavaryty-kavu-v-chashtsi-bez-kavovarky"
+  ]
+ },
+ "C": {
+  "name": {
+   "uk": "Походження та сорти",
+   "ru": "Происхождение и сорта"
+  },
+  "hub": "de-roste-kava-kavovyi-poyas",
+  "articles": [
+   "arabika-ta-robusta",
+   "ethiopia-sidamo",
+   "colombia-supremo",
+   "washed-natural-honey",
+   "yak-chytaty-etyketku-kavy",
+   "sorty-arabiky",
+   "guatemala-huehuetenango",
+   "costa-rica-tarrazu-shb",
+   "el-salvador-pacas-pacamara",
+   "papua-new-guinea-psc",
+   "kava-z-keniyi-sl28-aa",
+   "kava-z-braziliyi-naturalna-obrobka",
+   "kava-z-sumatry-wet-hulling",
+   "kava-z-efiopiyi-irgachef-sidama-guji"
+  ]
+ },
+ "D": {
+  "name": {
+   "uk": "Обсмажування, свіжість, зберігання",
+   "ru": "Обжарка, свежесть, хранение"
+  },
+  "hub": "stupin-obsmazhennya-kavy",
+  "articles": [
+   "svizhoobsmazhena-kava",
+   "yak-zberihaty-kavu-vdoma",
+   "nauka-obsmazhennya-kavy"
+  ]
+ },
+ "E": {
+  "name": {
+   "uk": "Смак, кофеїн, кислотність, сенсорика",
+   "ru": "Вкус, кофеин, кислотность, сенсорика"
+  },
+  "hub": "yak-obraty-kavu-za-smakom",
+  "articles": [
+   "espreso-kyslo-chy-hirko",
+   "kofein-u-kavi",
+   "kysla-kava-yak-vybraty-myaku",
+   "mify-pro-kavu",
+   "hirka-kava-prychyny-yak-vypravyty",
+   "chomu-kava-pakhne-krashche-nizh-na-smak",
+   "koleso-smakiv-kavy-yak-korystuvatysya",
+   "kapping-vdoma-za-standartom-sca",
+   "defekty-kavy-yak-rozpiznaty"
+  ]
+ },
+ "F": {
+  "name": {
+   "uk": "Обладнання, вода, дім",
+   "ru": "Оборудование, вода, дом"
+  },
+  "hub": "yak-obraty-kavomolku",
+  "articles": [
+   "yak-pravylno-molotty-kavu",
+   "kava-dlya-kavomashyny-zerno-chy-melena",
+   "voda-dlya-kavy",
+   "rizhkova-kavovarka-yak-korystuvatysya",
+   "krapelna-kavovarka-nalashtuvannia-i-vybir",
+   "yak-ochystyty-kavovarku-vid-nakypu"
+  ]
+ },
+ "G": {
+  "name": {
+   "uk": "Довідкові",
+   "ru": "Справочные"
+  },
+  "hub": "slovnyk-kavy-60-terminiv",
+  "articles": []
+ },
+ "_order": {
+  "kava-dlya-turky-filtra-kavomashyny": 1,
+  "arabika-ta-robusta": 2,
+  "ethiopia-sidamo": 3,
+  "colombia-supremo": 4,
+  "washed-natural-honey": 5,
+  "stupin-obsmazhennya-kavy": 6,
+  "svizhoobsmazhena-kava": 7,
+  "yak-chytaty-etyketku-kavy": 8,
+  "yak-pravylno-molotty-kavu": 9,
+  "espreso-kyslo-chy-hirko": 10,
+  "kava-dlya-kavomashyny-zerno-chy-melena": 11,
+  "kava-v-podarunok-lyubytelyu-kavy": 15,
+  "yak-zberihaty-kavu-vdoma": 16,
+  "skilky-kavy-na-chashku": 17,
+  "yak-zvaryty-kavu-v-turtsi": 18,
+  "monosort-chy-blend": 19,
+  "kava-dlya-espreso": 20,
+  "kapuchyno-latte-flet-vait": 21,
+  "kofein-u-kavi": 22,
+  "kold-bryu-ta-kholodna-kava": 23,
+  "v60-retsept-yak-zavaryty-kavu": 24,
+  "frenchpres-yak-zavaryty-kavu": 25,
+  "aeropres-yak-zavaryty-kavu": 25,
+  "heyzerna-kavovarka-yak-zavaryty-kavu": 26,
+  "yak-obraty-kavu-za-smakom": 27,
+  "kysla-kava-yak-vybraty-myaku": 28,
+  "de-roste-kava-kavovyi-poyas": 29,
+  "sorty-arabiky": 30,
+  "guatemala-huehuetenango": 31,
+  "costa-rica-tarrazu-shb": 32,
+  "el-salvador-pacas-pacamara": 33,
+  "papua-new-guinea-psc": 34,
+  "zerno-melena-kapsuly-rozchynna-kava": 35,
+  "yak-obraty-kavomolku": 36,
+  "voda-dlya-kavy": 37,
+  "nauka-obsmazhennya-kavy": 38,
+  "slovnyk-kavy-60-terminiv": 39,
+  "mify-pro-kavu": 40,
+  "hirka-kava-prychyny-yak-vypravyty": 41,
+  "temperatura-vody-dlya-kavy": 42,
+  "chomu-kava-dorozhchaye": 43,
+  "kava-bez-kofeinu-dekaf": 44,
+  "yake-moloko-dlya-kavy": 45,
+  "rizhkova-kavovarka-yak-korystuvatysya": 46,
+  "krapelna-kavovarka-nalashtuvannia-i-vybir": 47,
+  "kemeks-retsept-ta-vidminnosti-vid-v60": 48,
+  "yak-zavaryty-kavu-v-chashtsi-bez-kavovarky": 49,
+  "yak-ochystyty-kavovarku-vid-nakypu": 50,
+  "kava-z-keniyi-sl28-aa": 51,
+  "kava-z-braziliyi-naturalna-obrobka": 52,
+  "kava-z-sumatry-wet-hulling": 53,
+  "kava-z-efiopiyi-irgachef-sidama-guji": 54,
+  "chomu-kava-pakhne-krashche-nizh-na-smak": 55,
+  "koleso-smakiv-kavy-yak-korystuvatysya": 56,
+  "kapping-vdoma-za-standartom-sca": 57,
+  "defekty-kavy-yak-rozpiznaty": 58
+ }
+}
