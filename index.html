@@ -525,6 +525,20 @@ section{padding:56px 0;}
 #blogDetailContent p{color:var(--sub); font-size:.96rem; line-height:1.7; margin-bottom:14px;}
 
 /* ===== help / pick coffee ===== */
+/* SEO-блок і «З блогу» на головній (HTML генерує tools/build.py) */
+.seo-block{padding:28px 0 6px}
+.seo-block h2,.home-blog h2{font-size:1.4rem; margin-bottom:12px}
+.seo-block p{color:var(--sub); font-size:.95rem; line-height:1.65; max-width:72ch}
+.seo-links{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px}
+.seo-links a{display:inline-block; padding:9px 14px; border:1px solid var(--line); border-radius:999px; color:var(--gold-soft); font-size:.88rem; font-weight:600; text-decoration:none; background:var(--card)}
+.seo-links a:hover{border-color:var(--gold-bright)}
+.home-blog{padding:26px 0 10px}
+.hb-list{list-style:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; margin:0 0 14px; padding:0}
+.hb-list li{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px}
+.hb-list a{color:var(--ink); font-weight:600; text-decoration:none; line-height:1.35}
+.hb-list a:hover{color:var(--gold)}
+.hb-list p{color:var(--sub); font-size:.86rem; line-height:1.5; margin-top:6px}
+.hb-all a{color:var(--gold-soft); font-weight:600; text-decoration:none; border-bottom:1px solid color-mix(in srgb, var(--gold-soft) 45%, transparent)}
 .help-pick{
   margin:8px 0 8px;
   background:var(--card);
@@ -1059,14 +1073,14 @@ footer{border-top:1px solid var(--line); padding:30px 0 46px; color:var(--sub); 
       <div class="view-switch" id="viewSwitch" role="group" data-i18n-aria="view.label" aria-label="Вигляд каталогу"><button type="button" data-view="big" aria-pressed="true" data-i18n="view.big">▭ Великі</button><button type="button" data-view="grid" aria-pressed="false" data-i18n="view.grid">▦ Сітка</button></div>
       <div><h2 data-i18n="catalog.title">Моносорти кави</h2><div class="section-sub" data-i18n="catalog.sub">Одне походження — один характер. Обсмажуємо малими партіями, щоб у чашці відчувався регіон, а не «просто кава».</div></div>
     </div>
-    <div class="grid" id="grid"></div>
+    <div class="grid" id="grid"><!--CAT:GRID:START--><!--CAT:GRID:END--></div>
   </section>
 
   <section id="blends">
     <div class="section-head">
       <div><h2 data-i18n="blends.title">Бленди ZRN</h2><div class="section-sub" data-i18n="blends.sub">Авторські композиції ZRN — зібрані так, щоб смак був цілісним, глибоким і впізнаваним з першої чашки.</div></div>
     </div>
-    <div class="grid" id="blendGrid"></div>
+    <div class="grid" id="blendGrid"><!--CAT:BLENDS:START--><!--CAT:BLENDS:END--></div>
   </section>
 
   <section id="club" class="club" data-club-hide>
@@ -1163,6 +1177,8 @@ footer{border-top:1px solid var(--line); padding:30px 0 46px; color:var(--sub); 
       <button type="button" class="club-cta" id="clubCta2" data-i18n="club.cta">Оформити заявку</button>
     </div>
   </section>
+
+  <!--HOME:SEO:START--><!--HOME:SEO:END-->
 
   <section id="help-pick" style="padding-top:12px;padding-bottom:28px">
     <div class="help-pick">
@@ -1594,6 +1610,17 @@ uk: {
   'catalog.sub': 'Одне походження — один характер. Обсмажуємо малими партіями, щоб у чашці відчувався регіон, а не «просто кава».',
   'blends.title': 'Бленди ZRN',
   'blends.sub': 'Авторські композиції ZRN — зібрані так, щоб смак був цілісним, глибоким і впізнаваним з першої чашки.',
+  'seo.h2': 'Купити свіжообсмажену каву в зернах з доставкою по Україні',
+  'seo.p': 'ZRN Coffee — мікроростерня з Черкас. Ми обсмажуємо каву після оформлення вашого замовлення, тому вона приїжджає до вас свіжою, а дату обсмаження ви бачите на пачці. У каталозі є моносорти з одного походження та авторські бленди: обирайте за нотами, ступенем обсмаження і способом заварювання. Каву надсилаємо цілими зернами або змелюємо під ваш спосіб заварювання перед відправкою. Доставляємо по всій Україні Новою Поштою або Укрпоштою, а якщо кава не сподобається, замінимо її на інший сорт або повернемо гроші протягом 14 днів. Не знаєте, з чого почати? Скористайтеся підбірками нижче.',
+  'seo.l.all': 'Усі сорти кави',
+  'seo.l.monosorty': 'Моносорти',
+  'seo.l.blendy': 'Бленди',
+  'seo.l.dlya-espreso': 'Кава для еспресо',
+  'seo.l.dlya-turky': 'Кава для турки',
+  'seo.l.dlya-filtra': 'Кава для фільтра',
+  'seo.l.dlya-kavomashyny': 'Кава для кавомашини',
+  'homeblog.h2': 'З блогу',
+  'homeblog.all': 'Усі статті',
   'help.title': 'Не можете визначитися з кавою?',
   'help.text': 'Напишіть мені в <a href="https://t.me/zrncoffee" target="_blank" rel="noopener">Telegram</a>: який смак вам ближче, як заварюєте і яку насиченість любите — підберу сорт або бленд під вас.',
   'help.cta': 'Написати в Telegram →',
@@ -1922,6 +1949,17 @@ ru: {
   'catalog.sub': 'Одно происхождение — один характер. Обжариваем малыми партиями, чтобы в чашке чувствовался регион, а не «просто кофе».',
   'blends.title': 'Бленды ZRN',
   'blends.sub': 'Авторские композиции ZRN — собраны так, чтобы вкус был цельным, глубоким и узнаваемым с первой чашки.',
+  'seo.h2': 'Купить свежеобжаренный кофе в зёрнах с доставкой по Украине',
+  'seo.p': 'ZRN Coffee — микрообжарка из Черкасс. Мы обжариваем кофе после оформления вашего заказа, поэтому он приезжает к вам свежим, а дату обжарки вы видите на пачке. В каталоге есть моносорта из одного происхождения и авторские бленды: выбирайте по нотам, степени обжарки и способу заваривания. Кофе отправляем целыми зёрнами или мелем под ваш способ заваривания перед отправкой. Доставляем по всей Украине Новой Почтой или Укрпочтой, а если кофе не понравится, заменим его на другой сорт или вернём деньги в течение 14 дней. Не знаете, с чего начать? Воспользуйтесь подборками ниже.',
+  'seo.l.all': 'Все сорта кофе',
+  'seo.l.monosorty': 'Моносорта',
+  'seo.l.blendy': 'Бленды',
+  'seo.l.dlya-espreso': 'Кофе для эспрессо',
+  'seo.l.dlya-turky': 'Кофе для турки',
+  'seo.l.dlya-filtra': 'Кофе для фильтра',
+  'seo.l.dlya-kavomashyny': 'Кофе для кофемашины',
+  'homeblog.h2': 'Из блога',
+  'homeblog.all': 'Все статьи',
   'help.title': 'Не можете определиться с кофе?',
   'help.text': 'Напишите мне в <a href="https://t.me/zrncoffee" target="_blank" rel="noopener">Telegram</a>: какой вкус вам ближе, как завариваете и какую насыщенность любите — подберу сорт или бленд под вас.',
   'help.cta': 'Написать в Telegram →',
@@ -3236,6 +3274,7 @@ function setLanguage(lang, opts){
   applyStaticI18n();
   document.querySelectorAll('a[data-seo]').forEach(a=>{ a.setAttribute('href', (lang==='ru'?'/ru/':'/') + a.getAttribute('data-seo')); });
   document.querySelectorAll('a[data-seo-post]').forEach(a=>{ const po = (typeof BLOG!=='undefined') && BLOG.find(x=>x.id===a.getAttribute('data-seo-post')); if(po) a.textContent = bt(po,'title'); });
+  document.querySelectorAll('[data-seo-excerpt]').forEach(el=>{ const po = (typeof BLOG!=='undefined') && BLOG.find(x=>x.id===el.getAttribute('data-seo-excerpt')); if(po) el.textContent = bt(po,'excerpt'); });
   // re-render dynamic
   if(typeof renderGrid === 'function' && typeof PRODUCTS !== 'undefined'){
     renderGrid('grid', PRODUCTS);
