@@ -810,6 +810,19 @@ ICONS = '''<link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="manifest" href="/site.webmanifest">
 <script src="/analytics.js" defer></script>'''
 
+TOPIC_KEYS = 'ABCDEF'      # кластери з тематичними сторінками (G «Довідкові» сторінки не має)
+TOPIC_MIN = 3              # менше опублікованих статей у кластері — сторінку не створюємо
+TOPIC_BASE = 'blog/tema'   # /blog/tema/<slug>/ (UA), /ru/blog/tema/<slug>/ (RU)
+TOPIC_TXT = {'uk': dict(start='Почніть тут', rest='Інші статті теми', topic='Тема', topics='Теми блогу', crumb='Тема'),
+             'ru': dict(start='Начните здесь', rest='Другие статьи темы', topic='Тема', topics='Темы блога', crumb='Тема')}
+TOPIC_CSS = r"""
+.topics{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.topics a{display:inline-flex;gap:6px;align-items:center;padding:7px 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);background:var(--card);font-size:.9rem}
+.topics a:hover{border-color:var(--gold)}
+.topics a span{color:var(--gold-soft);font-size:.8rem}
+.topic-intro{max-width:46em;color:var(--sub)}
+.post-start{border-color:var(--gold)}
+"""
 ORG_ID = 'https://zrncoffee.com.ua/#organization'
 PERSON_ID = 'https://zrncoffee.com.ua/about/#person'
 
@@ -2127,6 +2140,105 @@ class Site:
     def author(self, lang):
         return UI[lang]['author']
 
+    # --- тематичні сторінки блогу (кластери A–F з content/clusters.json)
+    def topic_url(self, lang, slug):
+        return f"{self.url}{UI[lang]['pre']}/{TOPIC_BASE}/{slug}/"
+
+    def topics(self):
+        """{літера: {slug, hub (id або None, якщо хаб не опублікований), rest (id), members (id), shop (slug підбірки або None), lastmod}}
+        Лише кластери, де є slug і щонайменше TOPIC_MIN опублікованих статей (хаб + articles). Рахується один раз; self.topic_log — для звіту."""
+        if getattr(self, '_topics', None) is not None:
+            return self._topics
+        by_id = {a['id']: a for a in self.posts}
+        res, log, slugs = {}, [], {}
+        for k in TOPIC_KEYS:
+            c = self.clusters.get(k)
+            if not c:
+                continue
+            slug = c.get('slug')
+            if not slug or not isinstance(c.get('title'), dict) or not isinstance(c.get('intro'), dict) or not isinstance(c.get('description'), dict):
+                log.append(f'кластер {k}: немає slug/title/description/intro в clusters.json — сторінку не створено')
+                continue
+            if not re.fullmatch(r'[a-z0-9-]+', slug) or slug in slugs:
+                fail(f'content/clusters.json: кластер "{k}": slug "{slug}" має бути унікальним, лише a-z, 0-9 та дефіс')
+            slugs[slug] = k
+            members = []
+            for pid in [c['hub']] + list(c.get('articles', [])):
+                if pid in by_id and pid not in members:
+                    members.append(pid)
+            if len(members) < TOPIC_MIN:
+                log.append(f'кластер {k} «{c["name"]["uk"]}»: опубліковано {len(members)} (потрібно ≥ {TOPIC_MIN}) — сторінку /{TOPIC_BASE}/{slug}/ не створено і не лінковано')
+                continue
+            shop = c.get('shop')
+            if shop is not None and shop not in self.land_sel:
+                log.append(f'кластер {k}: підбірки «{shop}» немає — посилання в магазин пропущено')
+                shop = None
+            dates = [by_id[m]['updated'] for m in members if by_id[m].get('updated')]
+            hub = c['hub'] if c['hub'] in by_id else None
+            if hub is None:
+                log.append(f'кластер {k}: хаб «{c["hub"]}» не опублікований — блок «Почніть тут» пропущено')
+            res[k] = dict(slug=slug, hub=hub, rest=[m for m in members if m != c['hub']], members=members,
+                          shop=shop, lastmod=max(dates) if dates else None)
+            log.append(f'кластер {k} «{c["name"]["uk"]}»: статей {len(members)} → /{TOPIC_BASE}/{slug}/')
+        self._topics, self.topic_log = res, log
+        return res
+
+    def primary_cluster(self, aid):
+        """Основний кластер статті: той, де вона хаб; інакше перший за алфавітом A–F, де вона вказана. None — немає в жодному."""
+        mine = [k for k in TOPIC_KEYS if k in self.clusters and (self.clusters[k]['hub'] == aid or aid in self.clusters[k].get('articles', []))]
+        hubs = [k for k in mine if self.clusters[k]['hub'] == aid]
+        return (hubs or mine or [None])[0]
+
+    def article_topic(self, aid):
+        """Літера теми, на яку статтю слід лінкувати (основний кластер), якщо в нього є сторінка; інакше None."""
+        k = self.primary_cluster(aid)
+        return k if k in self.topics() else None
+
+    def post_card(self, a, lang, tag='h2', cls='post'):
+        u = UI[lang]
+        cov = a.get('cover')
+        thumb = f'<img src="{vimg(cov)}" alt="" width="1200" height="800" loading="lazy">' if cov and self.img_ok(cov) else ''
+        dt = f'<time datetime="{a["published"]}">{fmt_date(a["published"], lang)}</time>' if a.get('_new') else ''
+        return (f'  <a class="{cls}" href="{u["pre"]}/blog/{a["id"]}/">{thumb}<small>{E(a["k"][lang])}{" · " + dt if dt else ""}</small><{tag}>{E(a["title"][lang])}</{tag}>'
+                f'<p>{E(a["excerpt"][lang])}</p><span>{u["read"]} →</span></a>\n')
+
+    def topic_pages(self):
+        by_id = {a['id']: a for a in self.posts}
+        for k, t in self.topics().items():
+            c = self.clusters[k]
+            for lang in LANGS:
+                u = UI[lang]
+                X = TOPIC_TXT[lang]
+                other = 'ru' if lang == 'uk' else 'uk'
+                home = '/' if lang == 'uk' else '/ru/'
+                canonical = self.topic_url(lang, t['slug'])
+                alts = {'uk': self.topic_url('uk', t['slug']), 'ru': self.topic_url('ru', t['slug']), 'x-default': self.topic_url('uk', t['slug'])}
+                name = c['name'][lang]
+                title = fit_title(c['title'][lang], POST_SUFFIXES)
+                self.title_log.append(('тема', t['slug'], lang, len(c['title'][lang]), len(title), title))
+                order = ([t['hub']] if t['hub'] else []) + t['rest']
+                ld = [{'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': name, 'url': canonical,
+                       'description': c['description'][lang], 'inLanguage': lang,
+                       'isPartOf': {'@id': self.url + '/#website'},
+                       'mainEntity': {'@type': 'ItemList', 'numberOfItems': len(order),
+                                      'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'url': self.b_url(lang, pid),
+                                                           'name': by_id[pid]['title'][lang]} for i, pid in enumerate(order)]}},
+                      self.crumbs([('ZRN Coffee', self.main(lang)), (u['blogTitle'], self.blog_idx(lang)), (name, canonical)])]
+                h = self.head(lang, title, c['description'][lang], canonical, alts, 'website', f"{self.url}/img/og.jpg", ld)
+                h += self.header(lang, f"{UI[other]['pre']}/{TOPIC_BASE}/{t['slug']}/")
+                intro = c['intro'][lang]
+                paras = intro if isinstance(intro, list) else [intro]
+                h += (f'<nav class="crumbs" aria-label="breadcrumb"><a href="{home}">ZRN Coffee</a> › <a href="{u["pre"]}/blog/">{u["blogTitle"]}</a> › <span>{E(name)}</span></nav>\n'
+                      f'<h1>{E(name)}</h1>\n' + ''.join(f'<p class="topic-intro">{E(x)}</p>\n' for x in paras))
+                if t['hub']:
+                    h += f'<h2>{X["start"]}</h2>\n<div class="posts">\n' + self.post_card(by_id[t['hub']], lang, 'h3', 'post post-start') + '</div>\n'
+                if t['rest']:
+                    h += f'<h2>{X["rest"]}</h2>\n<div class="posts">\n' + ''.join(self.post_card(by_id[pid], lang, 'h3') for pid in t['rest']) + '</div>\n'
+                if t['shop'] is not None:
+                    h += f'<p><a class="btn" href="{self.land_url(lang, t["shop"]).replace(self.url, "")}">{u["buyCoffee"]}</a></p>\n'
+                h += self.footer(lang)
+                self.write(f"{u['pre'].strip('/')}/{TOPIC_BASE}/{t['slug']}/index.html".lstrip('/'), h)
+
     def about_url(self, lang):
         return self.url + ('/about/' if lang == 'uk' else '/ru/about/')
 
@@ -2176,6 +2288,7 @@ class Site:
 
     def blog_pages(self):
         self._missing = set()
+        self.topics()
         for lang in LANGS:
             u = UI[lang]
             other = 'ru' if lang == 'uk' else 'uk'
@@ -2188,13 +2301,14 @@ class Site:
             h = self.head(lang, u['blogIdx'], u['blogDesc'], canonical, alts, 'website', f"{self.url}/img/og.jpg", ld)
             h += self.header(lang, f"{UI[other]['pre']}/blog/")
             h += (f'<nav class="crumbs" aria-label="breadcrumb"><a href="{home}">ZRN Coffee</a> › <span>{u["blogTitle"]}</span></nav>\n'
-                  f'<h1>{u["blogTitle"]}</h1>\n<div class="posts">\n')
+                  f'<h1>{u["blogTitle"]}</h1>\n')
+            if self.topics():
+                h += (f'<nav class="topics" aria-label="{TOPIC_TXT[lang]["topics"]}">'
+                      + ''.join(f'<a href="{u["pre"]}/{TOPIC_BASE}/{t["slug"]}/">{E(self.clusters[k]["name"][lang])} <span>{len(t["members"])}</span></a>'
+                                for k, t in self.topics().items()) + '</nav>\n')
+            h += '<div class="posts">\n'
             for a in self.posts:
-                cov = a.get('cover')
-                thumb = f'<img src="{vimg(cov)}" alt="" width="1200" height="800" loading="lazy">' if cov and self.img_ok(cov) else ''
-                dt = f'<time datetime="{a["published"]}">{fmt_date(a["published"], lang)}</time>' if a.get('_new') else ''
-                h += (f'  <a class="post" href="{u["pre"]}/blog/{a["id"]}/">{thumb}<small>{E(a["k"][lang])}{" · " + dt if dt else ""}</small><h2>{E(a["title"][lang])}</h2>'
-                      f'<p>{E(a["excerpt"][lang])}</p><span>{u["read"]} →</span></a>\n')
+                h += self.post_card(a, lang)
             h += '</div>\n' + self.footer(lang)
             self.write(f"{u['pre'].strip('/')}/blog/index.html".lstrip('/'), h)
             for a in self.posts:
@@ -2203,6 +2317,12 @@ class Site:
                 canonical = self.b_url(lang, a['id'])
                 alts = {'uk': self.b_url('uk', a['id']), 'ru': self.b_url('ru', a['id']), 'x-default': self.b_url('uk', a['id'])}
                 rel = self.related_posts(a)
+                tk = self.article_topic(a['id'])
+                tname = self.clusters[tk]['name'][lang] if tk else ''
+                turl = self.topic_url(lang, self.topics()[tk]['slug']) if tk else ''
+                tcr = [(tname, turl)] if tk else []
+                tcrumb = f' › <a href="{turl.replace(self.url, "")}">{E(tname)}</a>' if tk else ''
+                tkick = f' · <a href="{turl.replace(self.url, "")}">{TOPIC_TXT[lang]["topic"]}: {E(tname)}</a>' if tk else ''
                 if a.get('_new'):
                     desc = self.short(a['excerpt'][lang], 158)
                     body, imgs, words, T = self.post_body(lang, a)
@@ -2213,7 +2333,7 @@ class Site:
                            'author': self.person_ref(lang, T['role']),
                            'publisher': {'@type': 'Organization', '@id': ORG_ID, 'name': 'ZRN Coffee', 'url': self.url + '/',
                                          'logo': {'@type': 'ImageObject', 'url': f'{self.url}/icon-512.png'}}},
-                          self.crumbs([('ZRN Coffee', self.main(lang)), (u['blogTitle'], self.blog_idx(lang)), (a['title'][lang], canonical)])]
+                          self.crumbs([('ZRN Coffee', self.main(lang)), (u['blogTitle'], self.blog_idx(lang))] + tcr + [(a['title'][lang], canonical)])]
                     if a.get('faq'):
                         ld.append({'@context': 'https://schema.org', '@type': 'FAQPage',
                                    'mainEntity': [{'@type': 'Question', 'name': f['q'][lang],
@@ -2223,8 +2343,8 @@ class Site:
                     h += self.header(lang, self.b_url(other, a['id']).replace(self.url, ''))
                     mins = max(1, round(words / 190))
                     upd = f' · {T["upd"]}: <time datetime="{a["updated"]}">{fmt_date(a["updated"], lang)}</time>' if a['updated'] != a['published'] else ''
-                    h += (f'<nav class="crumbs" aria-label="breadcrumb"><a href="{home}">ZRN Coffee</a> › <a href="{u["pre"]}/blog/">{u["blogTitle"]}</a> › <span>{E(a["title"][lang])}</span></nav>\n'
-                          f'<article class="article rich">\n  <small class="kicker">{E(a["k"][lang])}</small>\n  <h1>{E(a["title"][lang])}</h1>\n'
+                    h += (f'<nav class="crumbs" aria-label="breadcrumb"><a href="{home}">ZRN Coffee</a> › <a href="{u["pre"]}/blog/">{u["blogTitle"]}</a>{tcrumb} › <span>{E(a["title"][lang])}</span></nav>\n'
+                          f'<article class="article rich">\n  <small class="kicker">{E(a["k"][lang])}{tkick}</small>\n  <h1>{E(a["title"][lang])}</h1>\n'
                           f'  <p class="byline">{T["by"]}: <a href="{u["pre"]}/about/">{E(u["author"])}</a> · <time datetime="{a["published"]}">{fmt_date(a["published"], lang)}</time>{upd} · {mins} {T["min"]}</p>\n'
                           f'  {body}\n</article>\n')
                 else:
@@ -2233,12 +2353,12 @@ class Site:
                            'inLanguage': lang, 'mainEntityOfPage': canonical, 'image': f"{self.url}/img/og.jpg",
                            'author': self.person_ref(lang),
                            'publisher': {'@type': 'Organization', '@id': ORG_ID, 'name': 'ZRN Coffee', 'url': self.url + '/'}},
-                          self.crumbs([('ZRN Coffee', self.main(lang)), (u['blogTitle'], self.blog_idx(lang)), (a['title'][lang], canonical)])]
+                          self.crumbs([('ZRN Coffee', self.main(lang)), (u['blogTitle'], self.blog_idx(lang))] + tcr + [(a['title'][lang], canonical)])]
                     h = self.head(lang, title, desc, canonical, alts, 'article', f"{self.url}/img/og.jpg", ld)
                     h += self.header(lang, self.b_url(other, a['id']).replace(self.url, ''))
                     body = ''.join(f'<p>{E(par.strip())}</p>' for par in a['body'][lang].split('\n\n') if par.strip())
-                    h += (f'<nav class="crumbs" aria-label="breadcrumb"><a href="{home}">ZRN Coffee</a> › <a href="{u["pre"]}/blog/">{u["blogTitle"]}</a> › <span>{E(a["title"][lang])}</span></nav>\n'
-                          f'<article class="article">\n  <small class="kicker">{E(a["k"][lang])}</small>\n  <h1>{E(a["title"][lang])}</h1>\n  {body}\n'
+                    h += (f'<nav class="crumbs" aria-label="breadcrumb"><a href="{home}">ZRN Coffee</a> › <a href="{u["pre"]}/blog/">{u["blogTitle"]}</a>{tcrumb} › <span>{E(a["title"][lang])}</span></nav>\n'
+                          f'<article class="article">\n  <small class="kicker">{E(a["k"][lang])}{tkick}</small>\n  <h1>{E(a["title"][lang])}</h1>\n  {body}\n'
                           f'  <p><a class="btn" href="{home}#catalog">{u["toShop"]}</a></p>\n</article>\n')
                 h += f'<section class="more"><h2>{u["more"]}</h2><div class="posts">\n'
                 h += ''.join(f'<a class="post" href="{u["pre"]}/blog/{y["id"]}/"><small>{E(y["k"][lang])}</small><h3>{E(y["title"][lang])}</h3>'
@@ -2498,6 +2618,9 @@ class Site:
         dates = [a_['updated'] for a_ in self.posts if a_.get('updated')]
         blog_lm = max(dates) if dates else None
         sm += entry(bi['uk'], bi, blog_lm) + entry(bi['ru'], bi, blog_lm)
+        for t in self.topics().values():
+            a = {'uk': self.topic_url('uk', t['slug']), 'ru': self.topic_url('ru', t['slug']), 'x-default': self.topic_url('uk', t['slug'])}
+            sm += entry(a['uk'], a, t['lastmod']) + entry(a['ru'], a, t['lastmod'])
         for a_ in self.posts:
             a = {'uk': self.b_url('uk', a_['id']), 'ru': self.b_url('ru', a_['id']), 'x-default': self.b_url('uk', a_['id'])}
             lm = a_.get('updated')
@@ -2526,6 +2649,10 @@ class Site:
                 print(f'  {i:<11} {lang}    {n:>3}          {t:>3}  {title}')
         pt = [(i, lang, t) for k, i, lang, n, t, _ in self.title_log if k == 'стаття' and t > TITLE_MAX]
         print(f'\n  title статей довші за {TITLE_MAX} (навіть без суфікса): ' + (', '.join(f'{i}[{lang}]={t}' for i, lang, t in pt) or 'немає'))
+        print('\n== Тематичні сторінки блогу (/blog/tema/) ==')
+        self.topics()
+        for line in self.topic_log:
+            print('  ' + line)
         if self.land_sel:
             names = {p['id']: p['name'] for p in self.prods}
             print('\n== Підбірки /kupyty-kavu/: сорти й перетини ==')
@@ -2716,6 +2843,7 @@ def main():
     site.product_pages()
     site.land_pages()
     site.blog_pages()
+    site.topic_pages()
     site.about_pages()
     site.review_pages()
     site.status_pages()
@@ -2727,7 +2855,7 @@ def main():
     site.merchant_feed()
     site.sitemap()
     site.report()
-    site.write('pages.css', CSS + SB_CSS + GAL_CSS + BLOG_CSS + LAND_CSS + ABOUT_CSS + (CW.CALC_CSS if CW else ''))
+    site.write('pages.css', CSS + SB_CSS + GAL_CSS + BLOG_CSS + LAND_CSS + TOPIC_CSS + ABOUT_CSS + (CW.CALC_CSS if CW else ''))
     if CW:
         site.write('calc.js', CW.js())
     # версії для скидання кешу браузера й Cloudflare: ?v=хеш змінюється разом із вмістом
@@ -2754,6 +2882,24 @@ def main():
                     os.rmdir(os.path.dirname(f))
                 except OSError:
                     pass
+    # застарілі тематичні сторінки блогу (кластер став меншим за поріг або slug змінився)
+    for base in (TOPIC_BASE, 'ru/' + TOPIC_BASE):
+        troot = os.path.join(ROOT, base)
+        if not os.path.isdir(troot):
+            continue
+        for d in os.listdir(troot):
+            f = os.path.join(troot, d, 'index.html')
+            rel = os.path.relpath(f, ROOT).replace(os.sep, '/')
+            if os.path.exists(f) and rel not in keep:
+                os.remove(f)
+                try:
+                    os.rmdir(os.path.dirname(f))
+                except OSError:
+                    pass
+        try:
+            os.rmdir(troot)
+        except OSError:
+            pass
     # застарілі підбірки (видалені з landings.json)
     for base in (LAND_BASE, 'ru/' + LAND_BASE):
         broot = os.path.join(ROOT, base)
