@@ -493,6 +493,108 @@ def noscript_block(cat):
     return (f'\n  <h3>Моносорти</h3>\n  <ul>{lis(mono)}\n  </ul>\n  <h3>Бленди</h3>\n  <ul>{lis(blend)}\n  </ul>\n  ')
 
 
+def land_select(cat, pg):
+    """Сорти підбірки в порядку близькості до теми: еспресо/турка — більше тіла й менше кислотності вище; фільтр — навпаки; решта — порядок каталогу."""
+    prods = cat['products']
+    f = pg['filter']
+    if f.get('all'):
+        lst = list(prods)
+    elif 'type' in f:
+        lst = [p for p in prods if p['type'] == f['type']]
+    else:
+        if f['brew'] not in cat['brewGuide']:
+            fail(f'content/landings.json: "{pg["slug"]}": способу заварювання "{f["brew"]}" немає в catalog.json → brewGuide')
+        lst = [p for p in prods if f['brew'] in p.get('brew', [])]
+    b = f.get('brew')
+    if b in ('Еспресо', 'Турка'):
+        lst.sort(key=lambda p: -(p['taste']['body'] - p['taste']['acid']))      # sort стабільний: при рівності — як у каталозі
+    elif b == 'Фільтр':
+        lst.sort(key=lambda p: -(p['taste']['acid'] - p['taste']['body']))
+    return lst
+
+
+def i18n_get(index_src, lang, key):
+    """Текст із ZRN_I18N в index.html (uk або ru); немає ключа — None. {free}/{heroW}/{heroP} підставляються."""
+    start = index_src.index('const ZRN_I18N = {')
+    ru_at = index_src.index('\nru: {', start)
+    part = index_src[start:ru_at] if lang == 'uk' else index_src[ru_at:ru_at + 400000]
+    m = re.search(r"'" + re.escape(key) + r"':\s*'((?:[^'\\]|\\.)*)'", part)
+    if not m:
+        return None
+    v = m.group(1).replace("\\'", "'").replace('\\\\', '\\')
+    return v.replace('{free}', str(SETTINGS['freeShip'])).replace('{heroW}', str(SETTINGS['heroW'])).replace('{heroP}', str(SETTINGS['heroP']))
+
+
+def render_cards_html(cat, lang, index_src, ptype):
+    """Статичні картки каталогу: ТОЙ САМИЙ HTML, що й шаблон renderGrid() у index.html (після завантаження JS створює їх заново).
+    ptype: 'mono' (контейнер #grid) або 'blend' (#blendGrid). Додано лише клас in (видно одразу) і loading без lazy для перших 4 карток #grid."""
+    def ui(k):
+        v = i18n_get(index_src, lang, k)
+        if v is None:
+            fail(f'в index.html не знайдено текст інтерфейсу "{k}" ({lang})')
+        return v
+    badges = {'Популярне': ui('badge.popular'), 'Новинка': ui('badge.new'), 'Вибір роастмайстера': ui('badge.choice')}
+    fresh, ideal, choose, g = ui('ui.fresh'), ui('ui.ideal'), ui('ui.choose'), ui('ui.g')
+    pre = '/ru' if lang == 'ru' else ''
+    out = []
+    for idx, p in enumerate([x for x in cat['products'] if x['type'] == ptype]):
+        lazy = '' if (ptype == 'mono' and idx < 4) else ' loading="lazy"'
+        notes = p['notes'][lang] or p['notes']['uk']
+        brew = ''
+        if p.get('brew'):
+            tags = ''.join(f'<span class="brew-tag">{E(BREW_RU.get(b, b) if lang == "ru" else b, quote=False)}</span>' for b in p['brew'])
+            brew = f'\n        <div class="brew-tags"><span class="brew-label">{ideal}</span>{tags}</div>'
+        out.append(
+            f'    <div class="card in" id="{p["id"]}" data-open="{p["id"]}" style="--accent:{p.get("accent") or "#a9792f"}">\n'
+            + (f'      <div class="card-badge badge-{p["badgeType"]}">{E(badges.get(p["badge"], p["badge"]), quote=False)}</div>\n' if p.get('badge') else '')
+            + f'      <img src="{E(vimg(p["img"]))}" alt="{E(p.get("alt") or ("Кава " + p["name"] + " ZRN"))}"{lazy} decoding="async">\n'
+            + '      <div class="card-body">\n'
+            + (f'        <div class="card-ratio">{E(p["ratio"]["uk"], quote=False)}</div>\n' if 'ratio' in p else '')
+            + (f'        <div class="blend-kicker">{E(p["kicker"], quote=False)}</div>\n' if p.get('kicker') else '')
+            + f'        <h3><a class="card-link" href="{pre}/coffee/{p["id"]}/" data-seo="coffee/{p["id"]}/" onclick="event.preventDefault()">{E(p["name"], quote=False)}</a></h3>\n'
+            + f'        <div class="fresh-badge">{fresh}</div>\n'
+            + f'        <div class="card-notes">{E(notes, quote=False)}</div>{brew}\n'
+            + '        <div class="price-row">\n          <div>\n'
+            + f'            <div class="price">{p["price1"]} ₴ <span class="price-sec">/ {p["w1"]} {g}</span></div>\n'
+            + f'            <div class="price-sec" style="margin-top:2px">{p["price2"]} ₴ / {p["w2"]} {g}</div>\n          </div>\n'
+            + f'          <button class="add" data-id="{p["id"]}">{choose}</button>\n        </div>\n      </div>\n    </div>\n')
+    return '\n' + ''.join(out) + '  '
+
+
+def home_blocks_html(cat, index_src):
+    """Статичні блоки головної (укр.): SEO-текст з посиланнями на підбірки /kupyty-kavu/… і «З блогу» (6 найсвіжіших опублікованих статей).
+    Тексти — з ZRN_I18N (seo.*, homeblog.*), тож російську версію перекладає той самий механізм; посилання мають data-seo / data-seo-post."""
+    def ui(k):
+        v = i18n_get(index_src, 'uk', k)
+        if v is None:
+            fail(f'в index.html не знайдено текст інтерфейсу "{k}" (uk)')
+        return v
+    out = ['\n  <section class="seo-block" id="seo-text">\n',
+           f'    <h2 data-i18n="seo.h2">{E(ui("seo.h2"), quote=False)}</h2>\n',
+           f'    <p data-i18n="seo.p">{E(ui("seo.p"), quote=False)}</p>\n']
+    links = []
+    for pg in Site.load_landings():
+        if not land_select(cat, pg):
+            continue
+        slug = pg['slug']
+        key = 'seo.l.' + (slug or 'all')
+        label = i18n_get(index_src, 'uk', key)
+        attr = f' data-i18n="{key}"' if label else ''
+        label = label or pg['h1']['uk']
+        links.append(f'<a href="/{LAND_BASE}/{slug + "/" if slug else ""}" data-seo="{LAND_BASE}/{slug + "/" if slug else ""}"{attr}>{E(label, quote=False)}</a>')
+    if links:
+        out.append('    <div class="seo-links">' + ''.join(links) + '</div>\n')
+    out.append('  </section>\n')
+    posts = sorted((a for a in cat['posts'] if str(a['published'])[:10] <= TODAY), key=lambda a: a['published'], reverse=True)[:6]
+    if posts:
+        out.append(f'\n  <section class="home-blog" id="home-blog">\n    <h2 data-i18n="homeblog.h2">{E(ui("homeblog.h2"), quote=False)}</h2>\n    <ul class="hb-list">\n')
+        for a in posts:
+            out.append(f'      <li><a href="/blog/{a["id"]}/" data-seo="blog/{a["id"]}/" data-seo-post="{a["id"]}">{E(a["title"]["uk"], quote=False)}</a>'
+                       f'<p data-seo-excerpt="{a["id"]}">{E(a["excerpt"]["uk"], quote=False)}</p></li>\n')
+        out.append(f'    </ul>\n    <p class="hb-all"><a href="/blog/" data-seo="blog/" data-i18n="homeblog.all">{E(ui("homeblog.all"), quote=False)}</a></p>\n  </section>\n')
+    return ''.join(out) + '  '
+
+
 def build_index(cat):
     s = open(INDEX, encoding='utf-8').read()
     s = replace_between(s, '/*CATALOG:START', '/*CATALOG:END*/', '', 'CATALOG')  # перевірка наявності
@@ -502,6 +604,10 @@ def build_index(cat):
     s = replace_between(s, '<!--CAT:NOSCRIPT:START-->', '<!--CAT:NOSCRIPT:END-->', noscript_block(cat), 'CAT:NOSCRIPT')
     s = replace_between(s, '/*SETTINGS:START*/', '/*SETTINGS:END*/', 'const ZRN_SET = ' + json.dumps(SETTINGS) + ';', 'SETTINGS')
     s = replace_between(s, '<!--FAQ:LD:START-->', '<!--FAQ:LD:END-->', faq_ld_tag(s, 'uk'), 'FAQ:LD')
+    # статичний каталог і блоки головної (укр.). Після завантаження JS малює картки заново тим самим HTML
+    s = replace_between(s, '<!--CAT:GRID:START-->', '<!--CAT:GRID:END-->', render_cards_html(cat, 'uk', s, 'mono'), 'CAT:GRID')
+    s = replace_between(s, '<!--CAT:BLENDS:START-->', '<!--CAT:BLENDS:END-->', render_cards_html(cat, 'uk', s, 'blend'), 'CAT:BLENDS')
+    s = replace_between(s, '<!--HOME:SEO:START-->', '<!--HOME:SEO:END-->', home_blocks_html(cat, s), 'HOME:SEO')
     # числа у статичному HTML (для пошуковиків і режиму без JS): <span data-v="free">1400</span>
     if REVIEWS_DATA is not None:
         rj = json.dumps(REVIEWS_DATA, ensure_ascii=False).replace('</', '<\\/').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
@@ -1389,22 +1495,7 @@ class Site:
         return None
 
     def land_products(self, pg):
-        """Сорти підбірки в порядку близькості до теми: еспресо/турка — більше тіла й менше кислотності вище; фільтр — навпаки; решта — порядок каталогу."""
-        f = pg['filter']
-        if f.get('all'):
-            lst = list(self.prods)
-        elif 'type' in f:
-            lst = [p for p in self.prods if p['type'] == f['type']]
-        else:
-            if f['brew'] not in self.cat['brewGuide']:
-                fail(f'content/landings.json: "{pg["slug"]}": способу заварювання "{f["brew"]}" немає в catalog.json → brewGuide')
-            lst = [p for p in self.prods if f['brew'] in p.get('brew', [])]
-        b = f.get('brew')
-        if b in ('Еспресо', 'Турка'):
-            lst.sort(key=lambda p: -(p['taste']['body'] - p['taste']['acid']))      # sort стабільний: при рівності — як у каталозі
-        elif b == 'Фільтр':
-            lst.sort(key=lambda p: -(p['taste']['acid'] - p['taste']['body']))
-        return lst
+        return land_select(self.cat, pg)
 
     @staticmethod
     def fill(txt):
@@ -2106,6 +2197,9 @@ class Site:
         sub(r'<meta name="twitter:title" content="[^"]*">', f'<meta name="twitter:title" content="{t}">')
         sub(r'<meta name="twitter:description" content="[^"]*">', f'<meta name="twitter:description" content="{d}">')
         h = replace_between(h, '<!--FAQ:LD:START-->', '<!--FAQ:LD:END-->', faq_ld_tag(self.index_src, 'ru'), 'FAQ:LD')
+        # статичні картки й блоки — українські; на /ru/ їх поки немає (картки малює JS, як і раніше)
+        for tag in ('CAT:GRID', 'CAT:BLENDS', 'HOME:SEO'):
+            h = replace_between(h, f'<!--{tag}:START-->', f'<!--{tag}:END-->', '', tag)
         self.write('ru/index.html', h)
 
     def sitemap(self):
