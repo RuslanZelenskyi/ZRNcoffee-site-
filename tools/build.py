@@ -410,6 +410,21 @@ def j(obj):
     return json.dumps(obj, ensure_ascii=False, indent=1).replace('</', '<\\/')
 
 
+def blog_topics_data(cat):
+    """Теми блогу для чипів у вікні «Блог» на головній (BLOG_TOPICS): ті самі кластери A–F і той самий поріг, що й для сторінок /blog/tema/."""
+    clusters, _ = Site.load_clusters()
+    have = {a['id'] for a in cat['posts']}
+    out = []
+    for k in TOPIC_KEYS:
+        c = clusters.get(k)
+        if not c or not c.get('slug') or not isinstance(c.get('name'), dict):
+            continue
+        n = len({x for x in [c['hub']] + list(c.get('articles', [])) if x in have})
+        if n >= TOPIC_MIN:
+            out.append({'slug': c['slug'], 'n': n, 'name': {'uk': c['name']['uk'], 'ru': c['name']['ru']}})
+    return out
+
+
 def js_block(cat):
     prods = cat['products']
     mono = [p for p in prods if p['type'] == 'mono']
@@ -470,6 +485,7 @@ def js_block(cat):
     out.append('const SETS = ' + j([{k: v for k, v in x.items() if k != 'ru'} for x in sets]) + ';')
     out.append('const SET_I18N = ' + j({x['id']: x['ru'] for x in sets}) + ';')
     out.append('const BLOG = ' + j(blog) + ';')
+    out.append('const BLOG_TOPICS = ' + j(blog_topics_data(cat)) + ';')
     out.append('const TASTE_PROFILE = ' + j(taste) + ';')
     out.append('const BREW_GUIDE = ' + j(cat['brewGuide']) + ';')
     out.append('const PROCESS_INFO = ' + j(cat['processInfo']) + ';')
