@@ -810,6 +810,48 @@ ICONS = '''<link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="manifest" href="/site.webmanifest">
 <script src="/analytics.js" defer></script>'''
 
+ORG_ID = 'https://zrncoffee.com.ua/#organization'
+PERSON_ID = 'https://zrncoffee.com.ua/about/#person'
+
+ABOUT = {
+    'uk': dict(
+        link='Про нас', bread='Про нас', title='Про мікроростерню ZRN Coffee — Черкаси',
+        desc='Руслан Зеленський — засновник мікроростерні ZRN Coffee в Черкасах. Обсмажуємо каву на HUKY 500 партіями 200–500 г після замовлення.',
+        h1='Про мікроростерню ZRN Coffee', role='засновник мікроростерні ZRN Coffee',
+        lead='Мікроростерня в Черкасах, заснована 2026 року. Кава обсмажується після вашого замовлення.',
+        tg='Написати в Telegram', cat='До каталогу',
+        h2a='Хто я', pa='Мене звати Руслан Зеленський, я засновник ZRN Coffee. Сам відповідаю за обсмаження кожної партії та за те, що ви отримаєте у пачці.',
+        h2b='Як ми працюємо',
+        pb='Обсмажуємо на ростері HUKY 500 невеликими партіями — від 200 до 500 г.',
+        pb2='У день замовлення: обсмажуємо каву після замовлення, вказуємо дату обсмаження на пачці, мелемо під ваш спосіб заварювання перед відправкою й відправляємо по Україні.',
+        h2c='Що можна в нас спитати',
+        pc='Про підбір сорту під ваш спосіб заварювання, помел, обсмаження, замовлення й доставку. Пишіть у Telegram — відповідаю особисто.',
+        more='Читайте також: <a href="{blog}">блог про каву</a>, <a href="{calc}">калькулятор кави</a>, <a href="{buy}">купити каву</a>.'),
+    'ru': dict(
+        link='О нас', bread='О нас', title='О микрообжарочной ZRN Coffee — Черкассы',
+        desc='Руслан Зеленский — основатель микрообжарочной ZRN Coffee в Черкассах. Обжариваем кофе на HUKY 500 партиями 200–500 г после заказа.',
+        h1='О микрообжарочной ZRN Coffee', role='основатель микрообжарочной ZRN Coffee',
+        lead='Микрообжарочная в Черкассах, основана в 2026 году. Кофе обжаривается после вашего заказа.',
+        tg='Написать в Telegram', cat='В каталог',
+        h2a='Кто я', pa='Меня зовут Руслан Зеленский, я основатель ZRN Coffee. Сам отвечаю за обжарку каждой партии и за то, что вы получите в пачке.',
+        h2b='Как мы работаем',
+        pb='Обжариваем на ростере HUKY 500 небольшими партиями — от 200 до 500 г.',
+        pb2='В день заказа: обжариваем кофе после заказа, указываем дату обжарки на пачке, мелем под ваш способ заваривания перед отправкой и отправляем по Украине.',
+        h2c='Что можно у нас спросить',
+        pc='О подборе сорта под ваш способ заваривания, помоле, обжарке, заказе и доставке. Пишите в Telegram — отвечаю лично.',
+        more='Читайте также: <a href="{blog}">блог о кофе</a>, <a href="{calc}">калькулятор кофе</a>, <a href="{buy}">купить кофе</a>.'),
+}
+
+ABOUT_CSS = r"""
+.about-top{display:grid;grid-template-columns:1fr 230px;gap:28px;align-items:center;margin:0 0 22px}
+.about-top img{width:100%;height:auto;aspect-ratio:686/720;object-fit:cover;border-radius:16px}
+.about-lead{font-size:1.05rem;color:var(--sub)}
+.about-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.article.rich a.btn{color:#fff;text-decoration:none;margin-top:0}
+.about-contacts{font-size:.92rem;color:var(--sub)}
+@media(max-width:640px){.about-top{grid-template-columns:1fr}.about-top img{max-width:230px;order:-1}}
+"""
+
 UI = {
     'uk': dict(lang='uk', loc='uk_UA', catalog='Моносорти', blends='Бленди', blog='Блог', blogTitle='Блог ZRN', buy='Обрати вагу і замовити',
                g='г', about='Про цей сорт', specs='Характеристики', region='Регіон', alt_h='Висота вирощування', alt_u='м над рівнем моря',
@@ -1471,6 +1513,7 @@ BLOG_CSS = r"""
 .author{display:flex;gap:16px;align-items:flex-start;margin:38px 0 10px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .author img{width:72px;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:50%;flex:0 0 auto}
 .author b{display:block;font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:1.1rem}
+.author b a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
 .author small{display:block;color:var(--gold-soft);margin-bottom:6px}
 .author p{font-size:.9rem!important;margin:0 0 6px!important;color:var(--sub)!important}
 .post img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:8px;margin-bottom:4px}
@@ -1691,7 +1734,7 @@ class Site:
 {alt_tags}<meta property="og:type" content="{og_type}">
 <meta property="og:locale" content="{u['loc']}">
 <meta property="og:locale:alternate" content="{other}">
-<meta property="og:site_name" content="ZRN Coffee Roasters">
+<meta property="og:site_name" content="ZRN Coffee">
 <meta property="og:title" content="{E(title)}">
 <meta property="og:description" content="{E(desc)}">
 <meta property="og:url" content="{canonical}">
@@ -1744,10 +1787,10 @@ class Site:
   <div class="wrap">
     <div class="foot-brand"><b>ZRN</b> {u['foot']}</div>
     {city_html}
-    <div class="foot-city">ZRN Coffee Roasters · zrncoffee.com.ua</div>
+    <div class="foot-city">ZRN Coffee · zrncoffee.com.ua</div>
     <div class="foot-links">
-      <a href="{home}">ZRN Coffee Roasters</a>
-      {buy_link}<a href="{u['pre']}/blog/">{u['blog']}</a>{calc_link}
+      <a href="{home}">ZRN Coffee</a>
+      {buy_link}<a href="{u['pre']}/blog/">{u['blog']}</a> <a href="{u['pre']}/about/">{ABOUT[lang]['link']}</a>{calc_link}
       <a href="{self.tg}" rel="noopener">Telegram</a>
       {f'<a href="{self.insta}" rel="noopener me">Instagram</a>' if self.insta else ''}
       <a href="mailto:{self.email}">{u['mail']}</a>
@@ -1964,7 +2007,7 @@ class Site:
                 crumb_items = [('ZRN Coffee', self.main(lang)), (u['buyCoffee'], root)] + ([(h1, canonical)] if slug else [])
                 items = [{'@type': 'ListItem', 'position': i + 1, 'url': self.p_url(lang, p['id']), 'name': p['name']} for i, p in enumerate(sel)]
                 ld = [{'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': h1, 'description': desc, 'url': canonical,
-                       'inLanguage': u['lang'], 'isPartOf': {'@type': 'WebSite', 'name': 'ZRN Coffee Roasters', 'url': self.url + '/'},
+                       'inLanguage': u['lang'], 'isPartOf': {'@type': 'WebSite', 'name': 'ZRN Coffee', 'url': self.url + '/'},
                        'mainEntity': {'@type': 'ItemList', 'numberOfItems': len(items), 'itemListElement': items}},
                       self.crumbs(crumb_items)]
                 h = self.head(lang, title, desc, canonical, alts, 'website', f"{self.url}/img/og.jpg", ld)
@@ -2072,7 +2115,7 @@ class Site:
             words += sum(len(plain(f['q'][lang] + ' ' + f['a'][lang]).split()) for f in faqs)
         ph = ' · '.join(f'<a href="tel:{p}">{self.fmt_phone(p)}</a>' for p in self.phones)
         parts.append(f'<aside class="author"><img src="/img/owner.webp" alt="{E(self.author(lang))}" width="72" height="76" loading="lazy">'
-                     f'<div><b>{E(self.author(lang))}</b><small>{T["role"]}</small><p>{T["about"]}</p>'
+                     f'<div><b><a href="{u["pre"]}/about/">{E(self.author(lang))}</a></b><small>{T["role"]}</small><p>{T["about"]}</p>'
                      f'<p><a href="{self.tg}" rel="noopener">{T["ask"]}</a>{" · " + ph if ph else ""}</p></div></aside>')
         return '\n'.join(parts), imgs, words, T
 
@@ -2083,6 +2126,53 @@ class Site:
 
     def author(self, lang):
         return UI[lang]['author']
+
+    def about_url(self, lang):
+        return self.url + ('/about/' if lang == 'uk' else '/ru/about/')
+
+    def person_ref(self, lang, role=None):
+        """Одна й та сама людина (Person @id) у статтях і на /about/."""
+        d = {'@type': 'Person', '@id': PERSON_ID, 'name': UI[lang]['author'], 'url': self.about_url(lang)}
+        if role:
+            d['jobTitle'] = role
+        return d
+
+    def about_pages(self):
+        for lang in LANGS:
+            u = UI[lang]
+            A = ABOUT[lang]
+            other = 'ru' if lang == 'uk' else 'uk'
+            home = '/' if lang == 'uk' else '/ru/'
+            canonical = self.about_url(lang)
+            alts = {'uk': self.about_url('uk'), 'ru': self.about_url('ru'), 'x-default': self.about_url('uk')}
+            same = [x for x in (self.insta, self.tg) if x]
+            person = {'@context': 'https://schema.org', '@type': 'Person', '@id': PERSON_ID, 'name': u['author'],
+                      'jobTitle': A['role'], 'url': canonical, 'image': f'{self.url}/img/owner.webp',
+                      'sameAs': same, 'worksFor': {'@id': ORG_ID}}
+            page = {'@context': 'https://schema.org', '@type': 'AboutPage', 'name': A['h1'], 'url': canonical,
+                    'description': A['desc'], 'inLanguage': lang, 'mainEntity': {'@id': PERSON_ID},
+                    'about': {'@id': ORG_ID}, 'isPartOf': {'@id': self.url + '/#website'}}
+            ld = [page, person, self.crumbs([('ZRN Coffee', self.main(lang)), (A['bread'], canonical)])]
+            self.title_log.append(('сторінка', 'about', lang, len(A['title']), len(A['title']), A['title']))
+            h = self.head(lang, A['title'], A['desc'], canonical, alts, 'website', f'{self.url}/img/og.jpg', ld)
+            h += self.header(lang, f"{UI[other]['pre']}/about/")
+            ph = ' · '.join(f'<a href="tel:{p}">{self.fmt_phone(p)}</a>' for p in self.phones)
+            contacts = ' · '.join(x for x in (f'<a href="{self.tg}" rel="noopener">Telegram</a>',
+                                              f'<a href="{self.insta}" rel="noopener me">Instagram</a>' if self.insta else '',
+                                              f'<a href="mailto:{self.email}">{self.email}</a>', ph) if x)
+            h += (f'<nav class="crumbs" aria-label="breadcrumb"><a href="{home}">ZRN Coffee</a> › <span>{A["bread"]}</span></nav>\n'
+                  f'<article class="article rich about">\n'
+                  f'  <div class="about-top"><div><h1>{A["h1"]}</h1><p class="about-lead">{A["lead"]}</p>'
+                  f'<div class="about-cta"><a class="btn" href="{self.tg}" rel="noopener">{A["tg"]}</a>'
+                  f'<a class="btn" href="{home}#catalog">{A["cat"]}</a></div></div>'
+                  f'<img src="/img/owner.webp" alt="{E(u["author"])} — {A["role"]}" width="686" height="720" loading="eager"></div>\n'
+                  f'  <h2>{A["h2a"]}</h2>\n  <p>{A["pa"]}</p>\n'
+                  f'  <h2>{A["h2b"]}</h2>\n  <p>{A["pb"]}</p>\n  <p>{A["pb2"]}</p>\n'
+                  f'  <h2>{A["h2c"]}</h2>\n  <p>{A["pc"]}</p>\n'
+                  f'  <p>{A["more"].format(blog=u["pre"] + "/blog/", calc=u["pre"] + "/calculator/", buy=self.land_url(lang).replace(self.url, "") if self.landings else home + "#catalog")}</p>\n'
+                  f'  <p class="about-contacts">{contacts}</p>\n</article>\n')
+            h += self.footer(lang)
+            self.write(f"{u['pre'].strip('/')}/about/index.html".lstrip('/'), h)
 
     def blog_pages(self):
         self._missing = set()
@@ -2120,9 +2210,8 @@ class Site:
                            'inLanguage': lang, 'mainEntityOfPage': canonical, 'url': canonical,
                            'image': imgs or [f"{self.url}/img/og.jpg"], 'datePublished': a['published'], 'dateModified': a['updated'],
                            'wordCount': words, 'articleSection': a['k'][lang],
-                           'author': {'@type': 'Person', 'name': u['author'], 'jobTitle': T['role'],
-                                      'worksFor': {'@type': 'Organization', 'name': 'ZRN Coffee Roasters', 'url': self.url + '/'}},
-                           'publisher': {'@type': 'Organization', 'name': 'ZRN Coffee Roasters', 'url': self.url + '/',
+                           'author': self.person_ref(lang, T['role']),
+                           'publisher': {'@type': 'Organization', '@id': ORG_ID, 'name': 'ZRN Coffee', 'url': self.url + '/',
                                          'logo': {'@type': 'ImageObject', 'url': f'{self.url}/icon-512.png'}}},
                           self.crumbs([('ZRN Coffee', self.main(lang)), (u['blogTitle'], self.blog_idx(lang)), (a['title'][lang], canonical)])]
                     if a.get('faq'):
@@ -2136,14 +2225,14 @@ class Site:
                     upd = f' · {T["upd"]}: <time datetime="{a["updated"]}">{fmt_date(a["updated"], lang)}</time>' if a['updated'] != a['published'] else ''
                     h += (f'<nav class="crumbs" aria-label="breadcrumb"><a href="{home}">ZRN Coffee</a> › <a href="{u["pre"]}/blog/">{u["blogTitle"]}</a> › <span>{E(a["title"][lang])}</span></nav>\n'
                           f'<article class="article rich">\n  <small class="kicker">{E(a["k"][lang])}</small>\n  <h1>{E(a["title"][lang])}</h1>\n'
-                          f'  <p class="byline">{T["by"]}: {E(u["author"])} · <time datetime="{a["published"]}">{fmt_date(a["published"], lang)}</time>{upd} · {mins} {T["min"]}</p>\n'
+                          f'  <p class="byline">{T["by"]}: <a href="{u["pre"]}/about/">{E(u["author"])}</a> · <time datetime="{a["published"]}">{fmt_date(a["published"], lang)}</time>{upd} · {mins} {T["min"]}</p>\n'
                           f'  {body}\n</article>\n')
                 else:
                     desc = self.short(a['excerpt'][lang] + ' ' + a['body'][lang].replace('\n', ' '), 158)
                     ld = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': a['title'][lang], 'description': a['excerpt'][lang],
                            'inLanguage': lang, 'mainEntityOfPage': canonical, 'image': f"{self.url}/img/og.jpg",
-                           'author': {'@type': 'Person', 'name': u['author']},
-                           'publisher': {'@type': 'Organization', 'name': 'ZRN Coffee Roasters', 'url': self.url + '/'}},
+                           'author': self.person_ref(lang),
+                           'publisher': {'@type': 'Organization', '@id': ORG_ID, 'name': 'ZRN Coffee', 'url': self.url + '/'}},
                           self.crumbs([('ZRN Coffee', self.main(lang)), (u['blogTitle'], self.blog_idx(lang)), (a['title'][lang], canonical)])]
                     h = self.head(lang, title, desc, canonical, alts, 'article', f"{self.url}/img/og.jpg", ld)
                     h += self.header(lang, self.b_url(other, a['id']).replace(self.url, ''))
@@ -2172,7 +2261,7 @@ class Site:
                    'description': P['desc'], 'inLanguage': lang, 'applicationCategory': 'LifestyleApplication', 'operatingSystem': 'Any',
                    'browserRequirements': 'Requires JavaScript', 'isAccessibleForFree': True,
                    'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'UAH'},
-                   'publisher': {'@type': 'Organization', 'name': 'ZRN Coffee Roasters', 'url': self.url + '/'}},
+                   'publisher': {'@type': 'Organization', '@id': ORG_ID, 'name': 'ZRN Coffee', 'url': self.url + '/'}},
                   CW.page_faq_ld(lang),
                   self.crumbs([('ZRN Coffee', self.main(lang)), (P['bread'], canonical)])]
             h = self.head(lang, P['title'], P['desc'], canonical, alts, 'website', f"{self.url}/img/og.jpg", ld)
@@ -2416,6 +2505,8 @@ class Site:
         if CW:
             ci = {'uk': f'{self.url}/calculator/', 'ru': f'{self.url}/ru/calculator/', 'x-default': f'{self.url}/calculator/'}
             sm += entry(ci['uk'], ci) + entry(ci['ru'], ci)
+        ab = {'uk': self.about_url('uk'), 'ru': self.about_url('ru'), 'x-default': self.about_url('uk')}
+        sm += entry(ab['uk'], ab) + entry(ab['ru'], ab)
         for path in ('oferta', 'privacy'):
             sm += entry(f'{self.url}/{path}/', {})
         self.write('sitemap.xml', sm + '</urlset>\n')
@@ -2625,6 +2716,7 @@ def main():
     site.product_pages()
     site.land_pages()
     site.blog_pages()
+    site.about_pages()
     site.review_pages()
     site.status_pages()
     site.calc_pages()
@@ -2635,7 +2727,7 @@ def main():
     site.merchant_feed()
     site.sitemap()
     site.report()
-    site.write('pages.css', CSS + SB_CSS + GAL_CSS + BLOG_CSS + LAND_CSS + (CW.CALC_CSS if CW else ''))
+    site.write('pages.css', CSS + SB_CSS + GAL_CSS + BLOG_CSS + LAND_CSS + ABOUT_CSS + (CW.CALC_CSS if CW else ''))
     if CW:
         site.write('calc.js', CW.js())
     # версії для скидання кешу браузера й Cloudflare: ?v=хеш змінюється разом із вмістом
