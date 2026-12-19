@@ -871,6 +871,26 @@ footer{border-top:1px solid var(--line); padding:30px 0 46px; color:var(--sub); 
 .confirm-box b{color:var(--ink);}
 .confirm-box .checkout{max-width:260px;}
 
+
+/* ===== Новорічний блок (показується 20 грудня – 14 січня, ?ny=1 — завжди; див. скрипт під секцією) ===== */
+.ny{padding:34px 0 8px;}
+.ny-card{position:relative; max-width:960px; margin:0 auto; display:grid; grid-template-columns:minmax(0,300px) 1fr; align-items:center; gap:10px 34px; padding:28px 48px; border-radius:16px; overflow:hidden; color:#f3ead9;
+  background:radial-gradient(120% 90% at 22% 42%, #3a2c1a 0%, var(--dark2) 46%, var(--dark) 100%); border:1px solid rgba(184,134,47,.55); box-shadow:0 18px 40px -18px rgba(33,26,17,.65);}
+.ny-card::before{content:""; position:absolute; inset:8px; border:1px solid rgba(184,134,47,.28); border-radius:10px; pointer-events:none;}
+.ny-card::after{content:""; position:absolute; left:-4%; top:50%; width:46%; aspect-ratio:1; transform:translateY(-50%); background:radial-gradient(circle, rgba(214,170,80,.20) 0%, rgba(214,170,80,0) 62%); pointer-events:none; animation:nyGlow 6s ease-in-out infinite;}
+.ny-tree{position:relative; z-index:1; display:block; width:100%; height:auto; max-width:300px; margin:0 auto; animation:nyRise 1.4s cubic-bezier(.2,.7,.2,1) both;}
+.ny-text{position:relative; z-index:1;}
+.ny-eyebrow{font-size:.72rem; letter-spacing:.32em; text-transform:uppercase; color:var(--gold-bright); margin-bottom:10px;}
+.ny-text h2{font-size:clamp(1.7rem,4.2vw,2.5rem); font-weight:400; line-height:1.15; color:#f6efe0; margin:0 0 12px;}
+.ny-rule{width:44px; height:1px; background:var(--gold-bright); margin:0 0 16px;}
+.ny-text p{font-size:1rem; line-height:1.65; color:#d9ccb2; max-width:30em; margin:0 0 22px;}
+.ny-cta{display:inline-block; padding:12px 26px; border:1px solid var(--gold-bright); border-radius:3px; color:#f3ead9; text-decoration:none; font-size:.9rem; font-weight:600; letter-spacing:.02em; transition:background .2s,color .2s;}
+.ny-cta:hover{background:var(--gold-bright); color:var(--dark);}
+@keyframes nyRise{from{opacity:0; transform:translateY(14px) scale(.985);}to{opacity:1; transform:none;}}
+@keyframes nyGlow{0%,100%{opacity:.65;}50%{opacity:1;}}
+@media(max-width:720px){.ny-card{grid-template-columns:1fr; padding:26px 22px 30px; text-align:center; gap:0;} .ny-tree{max-width:230px;} .ny-rule,.ny-text p{margin-left:auto; margin-right:auto;} .ny-card::after{left:50%; top:26%; width:90%; transform:translate(-50%,-50%);}}
+@media(prefers-reduced-motion:reduce){.ny-tree,.ny-card::after{animation:none;}}
+
 /* ===== prefers-reduced-motion ===== */
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto;}
@@ -1061,6 +1081,21 @@ footer{border-top:1px solid var(--line); padding:30px 0 46px; color:var(--sub); 
   <p>Пошта: <a href="mailto:zrncoffee@gmail.com">zrncoffee@gmail.com</a></p>
 </div>
 </noscript>
+<section class="ny" id="ny" hidden aria-labelledby="nyH">
+  <div class="wrap">
+    <div class="ny-card">
+      <img class="ny-tree" src="/img/ny-tree.webp" width="456" height="620" alt="Новорічна ялинка із золотих гілок і кавових зерен" data-i18n-alt="ny.alt" decoding="async" onerror="this.style.visibility='hidden'">
+      <div class="ny-text">
+        <div class="ny-eyebrow" data-i18n="ny.eyebrow">Новорічні свята</div>
+        <h2 id="nyH" data-i18n="ny.h">З Новим роком!</h2>
+        <div class="ny-rule"></div>
+        <p data-i18n="ny.p">Дякуємо, що ви з ZRN. Нехай новий рік починається з гарної чашки кави.</p>
+        <a class="ny-cta" href="#catalog" data-i18n="ny.cta">Обрати каву</a>
+      </div>
+    </div>
+  </div>
+</section>
+<script>(function(){try{var d=new Date(),m=d.getMonth(),n=d.getDate(),on=(m===11&&n>=20)||(m===0&&n<=14);if(/[?&]ny=1(&|$)/.test(location.search))on=true;if(on)document.getElementById('ny').hidden=false;}catch(e){}})();</script>
 <div class="wrap">
   <section id="sets" hidden>
     <div class="section-head">
@@ -1677,6 +1712,11 @@ uk: {
   'foot.tag': 'Мікроростерня<br>Обсмажуємо після замовлення',
   'foot.mail': 'Написати на пошту',
   'foot.about': 'Про нас',
+  'ny.eyebrow': 'Новорічні свята',
+  'ny.h': 'З Новим роком!',
+  'ny.p': 'Дякуємо, що ви з ZRN. Нехай новий рік починається з гарної чашки кави.',
+  'ny.cta': 'Обрати каву',
+  'ny.alt': 'Новорічна ялинка із золотих гілок і кавових зерен',
   'foot.city': 'м. Черкаси · відправляємо по всій Україні',
   'foot.orders': 'Приймання замовлень',
   'foot.ordersH': 'Пн–Нд · 9:00–20:00',
@@ -2017,6 +2057,11 @@ ru: {
   'foot.tag': 'Микроростерия<br>Обжариваем после заказа',
   'foot.mail': 'Написать на почту',
   'foot.about': 'О нас',
+  'ny.eyebrow': 'Новогодние праздники',
+  'ny.h': 'С Новым годом!',
+  'ny.p': 'Спасибо, что вы с ZRN. Пусть новый год начинается с хорошей чашки кофе.',
+  'ny.cta': 'Выбрать кофе',
+  'ny.alt': 'Новогодняя ёлка из золотых веток и кофейных зёрен',
   'foot.city': 'г. Черкассы · отправляем по всей Украине',
   'foot.orders': 'Приём заказов',
   'foot.ordersH': 'Пн–Вс · 9:00–20:00',
