@@ -14,6 +14,7 @@ index.html сам по собі нічого не втрачає: все, що �
 import datetime
 import html
 import json
+from html.parser import HTMLParser
 import os
 import re
 import time
@@ -484,13 +485,15 @@ def replace_between(text, start, end, new, label):
     return text[:a + len(start)] + new + text[b:]
 
 
-def noscript_block(cat):
+def noscript_block(cat, lang='uk'):
+    pre = '/ru' if lang == 'ru' else ''
+    h_mono, h_blend = ('Моносорты', 'Бленды') if lang == 'ru' else ('Моносорти', 'Бленди')
     def lis(lst):
-        return ''.join(f'\n      <li><a href="/coffee/{p["id"]}/">{E(p["name"])}</a> — {p["w1"]} г: {p["price1"]} ₴, {p["w2"]} г: {p["price2"]} ₴</li>'
+        return ''.join(f'\n      <li><a href="{pre}/coffee/{p["id"]}/">{E(p["name"])}</a> — {p["w1"]} г: {p["price1"]} ₴, {p["w2"]} г: {p["price2"]} ₴</li>'
                        for p in lst)
     mono = [p for p in cat['products'] if p['type'] == 'mono']
     blend = [p for p in cat['products'] if p['type'] == 'blend']
-    return (f'\n  <h3>Моносорти</h3>\n  <ul>{lis(mono)}\n  </ul>\n  <h3>Бленди</h3>\n  <ul>{lis(blend)}\n  </ul>\n  ')
+    return (f'\n  <h3>{h_mono}</h3>\n  <ul>{lis(mono)}\n  </ul>\n  <h3>{h_blend}</h3>\n  <ul>{lis(blend)}\n  </ul>\n  ')
 
 
 def land_select(cat, pg):
@@ -561,13 +564,14 @@ def render_cards_html(cat, lang, index_src, ptype):
     return '\n' + ''.join(out) + '  '
 
 
-def home_blocks_html(cat, index_src):
-    """Статичні блоки головної (укр.): SEO-текст з посиланнями на підбірки /kupyty-kavu/… і «З блогу» (6 найсвіжіших опублікованих статей).
-    Тексти — з ZRN_I18N (seo.*, homeblog.*), тож російську версію перекладає той самий механізм; посилання мають data-seo / data-seo-post."""
+def home_blocks_html(cat, index_src, lang='uk'):
+    """Статичні блоки головної: SEO-текст з посиланнями на підбірки /kupyty-kavu/… і «З блогу» (6 найсвіжіших опублікованих статей).
+    Тексти — з ZRN_I18N (seo.*, homeblog.*), тож мову перемикає той самий механізм; посилання мають data-seo / data-seo-post. lang: 'uk' (/) або 'ru' (/ru/)."""
+    pre = '/ru' if lang == 'ru' else ''
     def ui(k):
-        v = i18n_get(index_src, 'uk', k)
+        v = i18n_get(index_src, lang, k)
         if v is None:
-            fail(f'в index.html не знайдено текст інтерфейсу "{k}" (uk)')
+            fail(f'в index.html не знайдено текст інтерфейсу "{k}" ({lang})')
         return v
     out = ['\n  <section class="seo-block" id="seo-text">\n',
            f'    <h2 data-i18n="seo.h2">{E(ui("seo.h2"), quote=False)}</h2>\n',
@@ -578,10 +582,10 @@ def home_blocks_html(cat, index_src):
             continue
         slug = pg['slug']
         key = 'seo.l.' + (slug or 'all')
-        label = i18n_get(index_src, 'uk', key)
+        label = i18n_get(index_src, lang, key)
         attr = f' data-i18n="{key}"' if label else ''
-        label = label or pg['h1']['uk']
-        links.append(f'<a href="/{LAND_BASE}/{slug + "/" if slug else ""}" data-seo="{LAND_BASE}/{slug + "/" if slug else ""}"{attr}>{E(label, quote=False)}</a>')
+        label = label or pg['h1'][lang]
+        links.append(f'<a href="{pre}/{LAND_BASE}/{slug + "/" if slug else ""}" data-seo="{LAND_BASE}/{slug + "/" if slug else ""}"{attr}>{E(label, quote=False)}</a>')
     if links:
         out.append('    <div class="seo-links">' + ''.join(links) + '</div>\n')
     out.append('  </section>\n')
@@ -589,10 +593,150 @@ def home_blocks_html(cat, index_src):
     if posts:
         out.append(f'\n  <section class="home-blog" id="home-blog">\n    <h2 data-i18n="homeblog.h2">{E(ui("homeblog.h2"), quote=False)}</h2>\n    <ul class="hb-list">\n')
         for a in posts:
-            out.append(f'      <li><a href="/blog/{a["id"]}/" data-seo="blog/{a["id"]}/" data-seo-post="{a["id"]}">{E(a["title"]["uk"], quote=False)}</a>'
-                       f'<p data-seo-excerpt="{a["id"]}">{E(a["excerpt"]["uk"], quote=False)}</p></li>\n')
-        out.append(f'    </ul>\n    <p class="hb-all"><a href="/blog/" data-seo="blog/" data-i18n="homeblog.all">{E(ui("homeblog.all"), quote=False)}</a></p>\n  </section>\n')
+            out.append(f'      <li><a href="{pre}/blog/{a["id"]}/" data-seo="blog/{a["id"]}/" data-seo-post="{a["id"]}">{E(a["title"][lang], quote=False)}</a>'
+                       f'<p data-seo-excerpt="{a["id"]}">{E(a["excerpt"][lang], quote=False)}</p></li>\n')
+        out.append(f'    </ul>\n    <p class="hb-all"><a href="{pre}/blog/" data-seo="blog/" data-i18n="homeblog.all">{E(ui("homeblog.all"), quote=False)}</a></p>\n  </section>\n')
     return ''.join(out) + '  '
+
+
+RU_LD = {'org': 'Микрообжарка свежеобжаренного кофе. Моносорты и авторские бленды. Обжарка под заказ.',
+         'site': 'Свежеобжаренный кофе ZRN. Моносорты и авторские бленды. Доставка по Украине.',
+         'video': 'Брендовый ролик микрообжарки ZRN Coffee Roasters: свежеобжаренный кофе, искусство обжарки.'}
+VOID_TAGS = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}
+
+
+def parse_i18n(index_src, lang):
+    """Весь словник ZRN_I18N[lang] з index.html: ключ -> текст (з підставленими {free}/{heroW}/{heroP})."""
+    start = index_src.index('const ZRN_I18N = {')
+    ru_at = index_src.index('\nru: {', start)
+    part = index_src[start:ru_at] if lang == 'uk' else index_src[ru_at:ru_at + 400000]
+    d = {}
+    def unesc(v):
+        return re.sub(r'\\(u[0-9a-fA-F]{4}|.)', lambda m: chr(int(m.group(1)[1:], 16)) if len(m.group(1)) == 5 else {'n': '\n', 't': '\t'}.get(m.group(1), m.group(1)), v)
+    pat = r"""^\s*(?:'([^']+)'|"([^"]+)")\s*:\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")\s*,?\s*$"""
+    for m in re.finditer(pat, part, re.M):
+        key = m.group(1) or m.group(2)
+        v = unesc(m.group(3) if m.group(3) is not None else m.group(4))
+        d[key] = v.replace('{free}', str(SETTINGS['freeShip'])).replace('{heroW}', str(SETTINGS['heroW'])).replace('{heroP}', str(SETTINGS['heroP']))
+    return d
+
+
+def set_attr(raw, name, value):
+    """У тексті початкового тега raw виставляє атрибут name="value" (змінює наявний або додає)."""
+    val = f'{name}="{html.escape(value, quote=True)}"'
+    pat = re.compile(r'(\s)' + re.escape(name) + r'\s*=\s*(?:"[^"]*"|\'[^\']*\')')
+    if pat.search(raw):
+        return pat.sub(lambda m: m.group(1) + val, raw, count=1)
+    return re.sub(r'\s*(/?>)$', lambda m: ' ' + val + m.group(1), raw, count=1)
+
+
+class RuRewriter(HTMLParser):
+    """Переписує HTML головної на російську: усе, що JS робить у applyStaticI18n(), робиться при збірці.
+    data-i18n -> textContent; data-i18n-html -> innerHTML; data-i18n-placeholder/-aria/-alt -> placeholder/aria-label/alt.
+    Решту HTML (скрипти, стилі, JSON-LD) віддає без змін. Лише стандартна бібліотека."""
+    def __init__(self, ru, uk):
+        super().__init__(convert_charrefs=False)
+        self.ru, self.uk = ru, uk
+        self.rev = {}                     # український текст атрибута -> російський (для alt/title/aria-label без data-i18n-*)
+        seen = {}
+        for k, v in uk.items():
+            if k in ru and ru[k] != v:
+                seen.setdefault(v, set()).add(ru[k])
+        self.rev = {v: next(iter(r)) for v, r in seen.items() if len(r) == 1}
+        self.out = []
+        self.skip_tag = None
+        self.skip_depth = 0
+        self.n = {'text': 0, 'html': 0, 'attr': 0, 'missing': set()}
+
+    # --- службові
+    def _start(self, tag, attrs, raw, selfclosing):
+        if self.skip_depth:
+            if tag == self.skip_tag and tag not in VOID_TAGS and not selfclosing:
+                self.skip_depth += 1
+            return
+        a = dict(attrs)
+        for dattr, target in (('data-i18n-placeholder', 'placeholder'), ('data-i18n-aria', 'aria-label'), ('data-i18n-alt', 'alt')):
+            key = a.get(dattr)
+            if key:
+                if key in self.ru:
+                    raw = set_attr(raw, target, self.ru[key]); self.n['attr'] += 1
+                else:
+                    self.n['missing'].add(key)
+        for name, dattr in (('alt', 'data-i18n-alt'), ('title', None), ('aria-label', 'data-i18n-aria'), ('placeholder', 'data-i18n-placeholder')):
+            if name in a and (dattr is None or dattr not in a) and a[name] in self.rev:
+                raw = set_attr(raw, name, self.rev[a[name]]); self.n['attr'] += 1
+        if tag == 'a' and a.get('data-seo'):                      # як JS: href = /ru/ + data-seo
+            raw = set_attr(raw, 'href', '/ru/' + a['data-seo']); self.n['attr'] += 1
+        if 'data-status-link' in a:
+            raw = set_attr(raw, 'href', '/ru/status/'); self.n['attr'] += 1
+        cls = a.get('class') or ''
+        if tag == 'a' and 'lang-btn' in cls.split() and a.get('data-lang') in ('uk', 'ru'):     # активна мова на /ru/ — RU
+            on = a['data-lang'] == 'ru'
+            raw = set_attr(raw, 'class', 'lang-btn active' if on else 'lang-btn')
+            raw = re.sub(r'\s+aria-current="[^"]*"', '', raw)
+            if on:
+                raw = re.sub(r'\s*(/?>)$', lambda m: ' aria-current="true"' + m.group(1), raw, count=1)
+        self.out.append(raw)
+        key, hkey = a.get('data-i18n'), a.get('data-i18n-html')
+        if (key or hkey) and not selfclosing and tag not in VOID_TAGS:
+            if hkey:
+                if hkey in self.ru:
+                    self.out.append(self.ru[hkey]); self.n['html'] += 1
+                else:
+                    self.n['missing'].add(hkey); return
+            else:
+                if key in self.ru:
+                    self.out.append(html.escape(self.ru[key], quote=False)); self.n['text'] += 1
+                else:
+                    self.n['missing'].add(key); return
+            self.skip_tag, self.skip_depth = tag, 1
+
+    def handle_starttag(self, tag, attrs):
+        self._start(tag, attrs, self.get_starttag_text(), False)
+
+    def handle_startendtag(self, tag, attrs):
+        self._start(tag, attrs, self.get_starttag_text(), True)
+
+    def handle_endtag(self, tag):
+        if self.skip_depth:
+            if tag == self.skip_tag:
+                self.skip_depth -= 1
+                if self.skip_depth == 0:
+                    self.out.append(f'</{tag}>')
+            return
+        self.out.append(f'</{tag}>')
+
+    def handle_data(self, data):
+        if not self.skip_depth:
+            self.out.append(data)
+
+    def handle_entityref(self, name):
+        if not self.skip_depth:
+            self.out.append(f'&{name};')
+
+    def handle_charref(self, name):
+        if not self.skip_depth:
+            self.out.append(f'&#{name};')
+
+    def handle_comment(self, data):
+        if not self.skip_depth:
+            self.out.append(f'<!--{data}-->')
+
+    def handle_decl(self, decl):
+        self.out.append(f'<!{decl}>')
+
+    def handle_pi(self, data):
+        self.out.append(f'<?{data}>')
+
+    def unknown_decl(self, data):
+        self.out.append(f'<![{data}]>')
+
+
+def to_russian(page, ru, uk):
+    p = RuRewriter(ru, uk)
+    p.feed(page)
+    p.close()
+    return ''.join(p.out), p.n
 
 
 def build_index(cat):
@@ -2175,8 +2319,10 @@ class Site:
 
     # --- sitemap
     def home_ru(self):
-        """Російська головна: /ru/index.html — той самий index.html, але з російськими <title>, описом, canonical, og.
-        Мову сторінки вибирає JS за адресою /ru/ (див. initLanguage)."""
+        """Російська головна /ru/index.html: українська головна, перекладена при збірці, щоб у вихідному HTML усе було російською ще до JS.
+        1) статичні картки, блоки SEO та «Із блогу», noscript-список — російські (/ru/coffee/…, /ru/blog/…, /ru/kupyty-kavu/…);
+        2) тексти з data-i18n / data-i18n-html / -placeholder / -aria / -alt підставляються з ZRN_I18N['ru'] (те саме робить JS у applyStaticI18n);
+        3) <title>, опис, canonical, OG, JSON-LD (Organization/WebSite/VideoObject) — російські. Мову далі підтримує JS (initLanguage бере її з адреси /ru/)."""
         h = self.index_src
         t = html.escape(self.ui_txt['ru']['meta.title'], quote=True)
         d = html.escape(self.ui_txt['ru']['meta.desc'], quote=True)
@@ -2185,6 +2331,28 @@ class Site:
             h, n = re.subn(pattern, lambda m: repl, h, count=1)
             if n != 1:
                 fail(f'/ru/: не знайдено в index.html: {pattern}')
+        def swap(old, new):
+            nonlocal h
+            if h.count(old) != 1:
+                fail(f'/ru/: фрагмент не знайдено (або їх кілька) в index.html: {old[:70]}')
+            h = h.replace(old, new)
+        # 1. статичні блоки — російські
+        h = replace_between(h, '<!--CAT:GRID:START-->', '<!--CAT:GRID:END-->', render_cards_html(self.cat, 'ru', h, 'mono'), 'CAT:GRID')
+        h = replace_between(h, '<!--CAT:BLENDS:START-->', '<!--CAT:BLENDS:END-->', render_cards_html(self.cat, 'ru', h, 'blend'), 'CAT:BLENDS')
+        h = replace_between(h, '<!--HOME:SEO:START-->', '<!--HOME:SEO:END-->', home_blocks_html(self.cat, h, 'ru'), 'HOME:SEO')
+        h = replace_between(h, '<!--CAT:NOSCRIPT:START-->', '<!--CAT:NOSCRIPT:END-->', noscript_block(self.cat, 'ru'), 'CAT:NOSCRIPT')
+        swap('<h2>ZRN Coffee — свіжообсмажена кава</h2>', '<h2>ZRN Coffee — свежеобжаренный кофе</h2>')
+        swap('Для замовлення на сайті потрібен JavaScript. Без нього напишіть нам у Telegram:', 'Для заказа на сайте нужен JavaScript. Без него напишите нам в Telegram:')
+        swap('<p>Обсмажуємо після замовлення. Доставка Новою Поштою або Укрпоштою. Безкоштовна доставка від', '<p>Обжариваем после заказа. Доставка Новой Почтой или Укрпочтой. Бесплатная доставка от')
+        swap('<p><a href="/blog/">Блог</a> · <a href="/calculator/">Калькулятор кави</a></p>', '<p><a href="/ru/blog/">Блог</a> · <a href="/ru/calculator/">Калькулятор кофе</a></p>')
+        swap('<p>Пошта: <a href="mailto:', '<p>Почта: <a href="mailto:')
+        swap('alt="ZRN Coffee — логотип мікроростерні"', 'alt="ZRN Coffee — логотип микрообжарки"')
+        # 2. переклад усіх елементів із data-i18n*
+        h, st = to_russian(h, parse_i18n(self.index_src, 'ru'), parse_i18n(self.index_src, 'uk'))
+        self.ru_stats = st
+        if st['missing']:
+            sys.stderr.write('Увага: /ru/: немає російського тексту для ключів: ' + ', '.join(sorted(st['missing'])) + '\n')
+        # 3. head
         sub(r'<html lang="uk">', '<html lang="ru">')
         sub(r'<title>[^<]*</title>', f'<title>{t}</title>')
         sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{d}">')
@@ -2194,12 +2362,27 @@ class Site:
         sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{t}">')
         sub(r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{d}">')
         sub(r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{self.url}/ru/">')
+        sub(r'<meta property="og:image:alt" content="[^"]*">', '<meta property="og:image:alt" content="ZRN Coffee — свежеобжаренный кофе в зёрнах">')
         sub(r'<meta name="twitter:title" content="[^"]*">', f'<meta name="twitter:title" content="{t}">')
         sub(r'<meta name="twitter:description" content="[^"]*">', f'<meta name="twitter:description" content="{d}">')
+        sub(r'<meta name="twitter:image:alt" content="[^"]*">', '<meta name="twitter:image:alt" content="ZRN Coffee — свежеобжаренный кофе в зёрнах">')
         h = replace_between(h, '<!--FAQ:LD:START-->', '<!--FAQ:LD:END-->', faq_ld_tag(self.index_src, 'ru'), 'FAQ:LD')
-        # статичні картки й блоки — українські; на /ru/ їх поки немає (картки малює JS, як і раніше)
-        for tag in ('CAT:GRID', 'CAT:BLENDS', 'HOME:SEO'):
-            h = replace_between(h, f'<!--{tag}:START-->', f'<!--{tag}:END-->', '', tag)
+        # JSON-LD головної (@graph): опис Organization / WebSite / VideoObject російською, WebSite.inLanguage = ru
+        m = re.search(r'(<script type="application/ld\+json"[^>]*>)(.*?)(</script>)', h, re.S)
+        while m and '"@graph"' not in m.group(2):
+            m = re.compile(r'(<script type="application/ld\+json"[^>]*>)(.*?)(</script>)', re.S).search(h, m.end())
+        if not m:
+            fail('/ru/: не знайдено JSON-LD з @graph у index.html')
+        graph = json.loads(m.group(2))
+        for node in graph['@graph']:
+            if node.get('@type') == 'Organization':
+                node['description'] = RU_LD['org']
+            elif node.get('@type') == 'WebSite':
+                node['description'] = RU_LD['site']
+                node['inLanguage'] = 'ru'
+            elif node.get('@type') == 'VideoObject':
+                node['description'] = RU_LD['video']
+        h = h[:m.start(2)] + '\n' + json.dumps(graph, ensure_ascii=False, indent=2).replace('</', '<\\/') + '\n' + h[m.end(2):]
         self.write('ru/index.html', h)
 
     def sitemap(self):
