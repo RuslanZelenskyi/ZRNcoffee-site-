@@ -18,7 +18,7 @@
 <meta property="og:locale:alternate" content="ru_RU">
 <meta property="og:title" content="Свіжообсмажена кава в зернах — купити в Україні | ZRN Coffee">
 <meta property="og:description" content="Свіжообсмажена кава ZRN. Моносорти та авторські бленди. Обсмаження під замовлення, зерно або мелена кава. Доставка по Україні.">
-<meta property="og:site_name" content="ZRN Coffee Roasters">
+<meta property="og:site_name" content="ZRN Coffee">
 <meta property="og:url" content="https://zrncoffee.com.ua/">
 <meta property="og:image" content="https://zrncoffee.com.ua/img/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -905,8 +905,9 @@ footer{border-top:1px solid var(--line); padding:30px 0 46px; color:var(--sub); 
     {
       "@type": "Organization",
       "@id": "https://zrncoffee.com.ua/#organization",
-      "name": "ZRN Coffee Roasters",
-      "alternateName": ["ZRN Coffee", "ZRN", "zrncoffee"],
+      "name": "ZRN Coffee",
+      "alternateName": ["ZRN Coffee Roasters", "ZRN", "zrncoffee"],
+      "founder": {"@id": "https://zrncoffee.com.ua/about/#person"},
       "url": "https://zrncoffee.com.ua/",
       "logo": "https://zrncoffee.com.ua/icon-512.png",
       "description": "Мікроростерня свіжообсмаженої кави. Моносорти та авторські бленди. Обсмаження під замовлення.",
@@ -930,8 +931,8 @@ footer{border-top:1px solid var(--line); padding:30px 0 46px; color:var(--sub); 
     {
       "@type": "WebSite",
       "@id": "https://zrncoffee.com.ua/#website",
-      "name": "ZRN Coffee Roasters",
-      "alternateName": ["ZRN Coffee", "zrncoffee", "zrncoffee.com.ua"],
+      "name": "ZRN Coffee",
+      "alternateName": ["ZRN Coffee Roasters", "zrncoffee", "zrncoffee.com.ua"],
       "publisher": {"@id": "https://zrncoffee.com.ua/#organization"},
       "url": "https://zrncoffee.com.ua/",
       "description": "Свіжообсмажена кава ZRN. Моносорти та авторські бленди. Доставка по Україні.",
@@ -1302,6 +1303,7 @@ footer{border-top:1px solid var(--line); padding:30px 0 46px; color:var(--sub); 
         <a href="https://www.instagram.com/zrncoffee/" target="_blank" rel="noopener me">Instagram</a>
         <a href="mailto:zrncoffee@gmail.com" data-i18n="foot.mail">Написати на пошту</a>
         <a href="/blog/" data-seo="blog/" onclick="openBlogOverlay();return false;" data-i18n="nav.blog">Блог</a>
+        <a href="/about/" data-seo="about/" data-i18n="foot.about">Про нас</a>
         <a href="/calculator/" data-seo="calculator/" data-i18n="nav.calc">Калькулятор</a>
         <a href="#" data-pwa-install hidden data-i18n="pwa.foot">Встановити застосунок ZRN</a>
       </div>
@@ -1310,7 +1312,7 @@ footer{border-top:1px solid var(--line); padding:30px 0 46px; color:var(--sub); 
         <a href="tel:+380735286527">+38 073 528 65 27</a>
       </div>
       <div class="foot-city" data-i18n="foot.city">м. Черкаси · відправляємо по всій Україні</div>
-      <div class="foot-city" style="margin-top:4px">ZRN Coffee Roasters · zrncoffee.com.ua</div>
+      <div class="foot-city" style="margin-top:4px">ZRN Coffee · zrncoffee.com.ua</div>
       <div class="foot-contacts foot-legal" style="margin-top:6px">
         <a href="/oferta/" data-i18n="foot.oferta">Публічна оферта</a>
         <a href="/privacy/" data-i18n="foot.privacy">Політика конфіденційності</a>
@@ -1674,6 +1676,7 @@ uk: {
   'ship.pay1': 'Картка або накладений платіж.',
   'foot.tag': 'Мікроростерня<br>Обсмажуємо після замовлення',
   'foot.mail': 'Написати на пошту',
+  'foot.about': 'Про нас',
   'foot.city': 'м. Черкаси · відправляємо по всій Україні',
   'foot.orders': 'Приймання замовлень',
   'foot.ordersH': 'Пн–Нд · 9:00–20:00',
@@ -2013,6 +2016,7 @@ ru: {
   'ship.pay1': 'Карта или наложенный платёж.',
   'foot.tag': 'Микроростерия<br>Обжариваем после заказа',
   'foot.mail': 'Написать на почту',
+  'foot.about': 'О нас',
   'foot.city': 'г. Черкассы · отправляем по всей Украине',
   'foot.orders': 'Приём заказов',
   'foot.ordersH': 'Пн–Вс · 9:00–20:00',
