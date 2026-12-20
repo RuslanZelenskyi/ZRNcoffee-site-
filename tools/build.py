@@ -138,6 +138,13 @@ def load_content_posts(cat):
             for lang in LANGS:
                 if not f['q'].get(lang) or not f['a'].get(lang):
                     fail(f'{where}: FAQ без тексту для "{lang}"')
+        cl = a.get('clusters', [])
+        if not isinstance(cl, list):
+            cl = []
+        good = [x for x in cl if isinstance(x, str) and re.fullmatch(r'[A-G]', x)]
+        if len(good) != len(cl) or 'clusters' in a and not isinstance(a['clusters'], list):
+            sys.stderr.write(f'Увага: {a["id"]}: "clusters" має бути списком літер A–G, наприклад ["C","E"]; некоректні значення пропущено\n')
+        a['clusters'] = good
         a['_new'] = True
         res.append(a)
     res.sort(key=lambda x: x['published'], reverse=True)
@@ -412,7 +419,7 @@ def j(obj):
 
 def blog_topics_data(cat):
     """Теми блогу для чипів у вікні «Блог» на головній (BLOG_TOPICS): ті самі кластери A–F і той самий поріг, що й для сторінок /blog/tema/."""
-    clusters, _ = Site.load_clusters()
+    clusters, _ = Site.load_clusters(cat['posts'])
     have = {a['id'] for a in cat['posts']}
     out = []
     for k in TOPIC_KEYS:
@@ -1614,7 +1621,7 @@ class Site:
         m = re.search(r"ORDER_SHEET_URL = '([^']*)'", index_src)
         self.sheet_url = m.group(1) if m else ''
         self.out = {}
-        self.clusters, self.order = self.load_clusters()
+        self.clusters, self.order = self.load_clusters(self.posts)
         self.title_log = []      # (кінд, id, мова, довжина без суфікса, довжина title, title) — для звіту в кінці збірки
         self.related_log = {}    # id статті -> список id пов'язаних (для звіту)
         self.landings = self.load_landings()    # підбірки /kupyty-kavu/… з content/landings.json
@@ -1622,7 +1629,7 @@ class Site:
 
     # --- кластери для «Читайте також»
     @staticmethod
-    def load_clusters():
+    def load_clusters(posts=None):
         """content/clusters.json -> ({літера: {name, hub, articles}}, {адреса: номер у плані}). Немає файлу — порожньо (працює як раніше)."""
         if not os.path.exists(CLUSTERS_FILE):
             return {}, {}
@@ -1634,6 +1641,15 @@ class Site:
         for k, v in clusters.items():
             if not v.get('hub') or not isinstance(v.get('articles', []), list):
                 fail(f'content/clusters.json: кластер "{k}" має містити "hub" і список "articles"')
+        # автоматично: поле "clusters": ["C","E"] у JSON статті додає її до цих кластерів (правити clusters.json не потрібно)
+        for a in sorted(posts or [], key=lambda x: (x.get('published', ''), x['id'])):
+            for k in a.get('clusters', []):
+                if k not in clusters:
+                    sys.stderr.write(f'Увага: {a["id"]}: кластера "{k}" немає в clusters.json — пропущено\n')
+                    continue
+                c = clusters[k]
+                if a['id'] != c['hub'] and a['id'] not in c['articles']:
+                    c['articles'] = list(c['articles']) + [a['id']]
         return clusters, raw.get('_order', {})
 
     def related_posts(self, a, limit=4):
@@ -2196,6 +2212,9 @@ class Site:
             res[k] = dict(slug=slug, hub=hub, rest=[m for m in members if m != c['hub']], members=members,
                           shop=shop, lastmod=max(dates) if dates else None)
             log.append(f'кластер {k} «{c["name"]["uk"]}»: статей {len(members)} → /{TOPIC_BASE}/{slug}/')
+        orphans = [a['id'] for a in self.posts if a.get('_new') and not any(a['id'] == c['hub'] or a['id'] in c.get('articles', []) for c in self.clusters.values())]
+        if orphans:
+            log.append('УВАГА: статті без теми (немає в clusters.json і в JSON немає поля "clusters"): ' + ', '.join(orphans))
         self._topics, self.topic_log = res, log
         return res
 
