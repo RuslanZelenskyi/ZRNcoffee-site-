@@ -50,6 +50,10 @@ LANDINGS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__f
 LAND_BASE = 'kupyty-kavu'      # /kupyty-kavu/… — комерційні підбірки (UA без префікса, RU з /ru/)
 # суфікси title від довшого до коротшого; fit_title бере перший, з яким довжина ≤ 60
 POST_SUFFIXES = (' | Блог ZRN Coffee', ' | ZRN Coffee', '')
+# Назви країн для заголовків карток моносортів (люди шукають «кава колумбія в зернах», а в назві сорту латиниця)
+COUNTRY = {'colombia': {'uk': 'Колумбія', 'ru': 'Колумбия'}, 'costarica': {'uk': 'Коста-Ріка', 'ru': 'Коста-Рика'},
+           'elsalvador': {'uk': 'Сальвадор', 'ru': 'Сальвадор'}, 'guatemala': {'uk': 'Гватемала', 'ru': 'Гватемала'},
+           'ethiopia': {'uk': 'Ефіопія', 'ru': 'Эфиопия'}, 'papua': {'uk': 'Папуа-Нова Гвінея', 'ru': 'Папуа — Новая Гвинея'}}
 PRODUCT_SUFFIXES = {'uk': (' — свіжообсмажена кава | ZRN Coffee', ' — свіжа кава | ZRN Coffee', ' | ZRN Coffee'),
                     'ru': (' — свежеобжаренный кофе | ZRN Coffee', ' — свежий кофе | ZRN Coffee', ' | ZRN Coffee')}
 
@@ -1570,7 +1574,7 @@ LAND_CSS = r"""
 .lc-p{margin:0!important;font-weight:600;color:var(--gold-soft)!important}
 .lc-b .btn{margin-top:auto;min-height:44px;padding:0 14px;font-size:.92rem;text-align:center}
 .lc-img{display:block}
-@media(max-width:560px){.lcards{grid-template-columns:1fr;gap:12px}.lcard{flex-direction:row}.lc-img{flex:0 0 112px}.lcard img{width:112px;height:100%;aspect-ratio:auto;min-height:150px}.lc-b{padding:10px 12px}.lc-b h3{font-size:1rem}}
+@media(max-width:560px){.lcards{grid-template-columns:1fr;gap:12px}.lcard{flex-direction:row}.lc-img{flex:0 0 132px;display:flex;align-items:center;background:var(--dark)}.lcard img{width:132px;height:132px;aspect-ratio:1/1;min-height:0}.lc-b{padding:10px 12px}.lc-b h3{font-size:1rem}}
 .land-faq h3{font-size:1.05rem;margin:18px 0 6px}
 .land-faq h3:first-of-type{margin-top:0}
 a.chip{color:var(--ink);text-decoration:none}
@@ -1877,9 +1881,18 @@ class Site:
             for p in self.prods:
                 name = p['name']
                 notes = p['notes'][lang]
-                title = fit_title(f"{u['h1']}{name}", PRODUCT_SUFFIXES[lang])
-                self.title_log.append(('сорт', p['id'], lang, len(f"{u['h1']}{name}"), len(title), title))
-                desc = self.short(f"{u['h1']}{name}: {notes}. {p['region'][lang]}. {u['fresh']}. {p['w1']} {u['g']} — {p['price1']} ₴.", 158)
+                ctry = COUNTRY.get(p['id'], {}).get(lang)
+                if ctry:    # «Кава Колумбія в зернах: Colombia Supremo | ZRN Coffee»
+                    grain = ' в зернах' if lang == 'uk' else ' в зёрнах'
+                    base = next((b for b in (f"{u['h1']}{ctry}{grain}: {name}", f"{u['h1']}{ctry}: {name}") if len(b + ' | ZRN Coffee') <= TITLE_MAX),
+                                f"{u['h1']}{name}")
+                    title = fit_title(base, (' | ZRN Coffee',) if base != f"{u['h1']}{name}" else PRODUCT_SUFFIXES[lang])
+                    desc = self.short(f"{u['h1']}{ctry}{grain} — {name}: {notes}. {p['region'][lang]}. {u['fresh']}. {p['w1']} {u['g']} — {p['price1']} ₴.", 158)
+                else:
+                    base = f"{u['h1']}{name}"
+                    title = fit_title(base, PRODUCT_SUFFIXES[lang])
+                    desc = self.short(f"{u['h1']}{name}: {notes}. {p['region'][lang]}. {u['fresh']}. {p['w1']} {u['g']} — {p['price1']} ₴.", 158)
+                self.title_log.append(('сорт', p['id'], lang, len(base), len(title), title))
                 img = f"{self.url}/{p['img']}"
                 canonical = self.p_url(lang, p['id'])
                 alts = {'uk': self.p_url('uk', p['id']), 'ru': self.p_url('ru', p['id']), 'x-default': self.p_url('uk', p['id'])}
