@@ -467,6 +467,14 @@ section{padding:56px 0;}
 .why-item p{color:var(--sub); font-size:.88rem; line-height:1.6;}
 .why-closing{font-family:'Fraunces',serif; font-style:italic; font-size:clamp(1.1rem,2.4vw,1.35rem); color:var(--ink); text-align:center; margin-top:40px; line-height:1.6;}
 .why-closing b{font-style:normal; font-weight:600; color:var(--gold-soft);}
+.why-social{display:flex; justify-content:center; flex-wrap:wrap; gap:12px; margin-top:20px;}
+.why-social a{width:46px; height:46px; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:50%; color:var(--ink); background:var(--card); transition:background .2s,color .2s,border-color .2s;}
+.why-social a:hover,.why-social a:focus-visible{background:var(--dark); color:#fff; border-color:var(--dark);}
+.why-social svg{width:22px; height:22px;}
+.foot-social{display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;}
+.foot-social a{color:var(--ink); width:42px; height:42px; display:flex; align-items:center; justify-content:center; border:1px solid currentColor; border-radius:50%; opacity:.85; transition:opacity .2s;}
+.foot-social a:hover{opacity:1;}
+.foot-social svg{width:20px; height:20px;}
 
 
 /* ---------- модалка сорта: розділи ---------- */
@@ -949,7 +957,11 @@ footer{border-top:1px solid var(--line); padding:30px 0 46px; color:var(--sub); 
       ],
       "sameAs": [
         "https://t.me/zrncoffee",
-        "https://www.instagram.com/zrncoffee/"
+        "https://www.instagram.com/zrncoffee/",
+        "https://www.tiktok.com/@zrn.coffee",
+        "https://x.com/ZRNcoffee",
+        "https://www.facebook.com/share/1APhPKwYXb/",
+        "https://www.threads.com/@zrncoffee"
       ]
     },
     {
@@ -1272,6 +1284,13 @@ footer{border-top:1px solid var(--line); padding:30px 0 46px; color:var(--sub); 
       <div class="why-item"><h3 data-i18n="why.t7">Ми дорожимо своєю репутацією</h3><p data-i18n="why.p7">Нам важливіше, щоб ви поверталися знову і рекомендували нас друзям, ніж просто продати більше кілограмів. Ми несемо повну відповідальність за смак і свіжість.</p></div>
     </div>
     <p class="why-closing" data-i18n-html="why.closing">Ми робимо каву для тих, хто відчуває різницю.<br><b>Приєднуйтеся.</b></p>
+    <div class="why-social" aria-label="ZRN Coffee у соцмережах">
+      <a href="https://www.instagram.com/zrncoffee/" target="_blank" rel="noopener me" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg></a>
+      <a href="https://www.tiktok.com/@zrn.coffee" target="_blank" rel="noopener me" aria-label="TikTok" title="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16 3c.3 2.2 1.8 3.8 4 4v3.2c-1.5 0-2.9-.5-4-1.3V15a6 6 0 1 1-6-6v3.3a2.8 2.8 0 1 0 2.8 2.7V3z"/></svg></a>
+      <a href="https://x.com/ZRNcoffee" target="_blank" rel="noopener me" aria-label="X (Twitter)" title="X (Twitter)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M4 4l7.5 10L4 20h2l6.3-5.6L17 20h3l-7.8-10.4L19.5 4h-2l-5.7 5.1L8 4z"/></svg></a>
+      <a href="https://www.facebook.com/share/1APhPKwYXb/" target="_blank" rel="noopener me" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
+      <a href="https://www.threads.com/@zrncoffee" target="_blank" rel="noopener me" aria-label="Threads" title="Threads"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></a>
+    </div>
   </section>
 
   <section class="reviews" id="reviews">
@@ -1346,6 +1365,7 @@ footer{border-top:1px solid var(--line); padding:30px 0 46px; color:var(--sub); 
         <a href="/calculator/" data-seo="calculator/" data-i18n="nav.calc">Калькулятор</a>
         <a href="#" data-pwa-install hidden data-i18n="pwa.foot">Встановити застосунок ZRN</a>
       </div>
+      <div class="foot-social" aria-label="ZRN Coffee"><a href="https://www.instagram.com/zrncoffee/" target="_blank" rel="noopener me" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg></a><a href="https://www.tiktok.com/@zrn.coffee" target="_blank" rel="noopener me" aria-label="TikTok" title="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16 3c.3 2.2 1.8 3.8 4 4v3.2c-1.5 0-2.9-.5-4-1.3V15a6 6 0 1 1-6-6v3.3a2.8 2.8 0 1 0 2.8 2.7V3z"/></svg></a><a href="https://x.com/ZRNcoffee" target="_blank" rel="noopener me" aria-label="X (Twitter)" title="X (Twitter)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M4 4l7.5 10L4 20h2l6.3-5.6L17 20h3l-7.8-10.4L19.5 4h-2l-5.7 5.1L8 4z"/></svg></a><a href="https://www.facebook.com/share/1APhPKwYXb/" target="_blank" rel="noopener me" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a><a href="https://www.threads.com/@zrncoffee" target="_blank" rel="noopener me" aria-label="Threads" title="Threads"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></a></div>
       <div class="foot-contacts foot-phones" style="margin-top:6px">
         <a href="tel:+380505286527">+38 050 528 65 27</a>
         <a href="tel:+380735286527">+38 073 528 65 27</a>
