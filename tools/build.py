@@ -50,6 +50,13 @@ LANDINGS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__f
 LAND_BASE = 'kupyty-kavu'      # /kupyty-kavu/… — комерційні підбірки (UA без префікса, RU з /ru/)
 # суфікси title від довшого до коротшого; fit_title бере перший, з яким довжина ≤ 60
 POST_SUFFIXES = (' | Блог ZRN Coffee', ' | ZRN Coffee', '')
+# Соцмережі: значки під «Приєднуйтеся», у футері головної та всіх згенерованих сторінок
+SOCIAL = [('https://www.instagram.com/zrncoffee/', 'Instagram', '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>'), ('https://www.tiktok.com/@zrn.coffee', 'TikTok', '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16 3c.3 2.2 1.8 3.8 4 4v3.2c-1.5 0-2.9-.5-4-1.3V15a6 6 0 1 1-6-6v3.3a2.8 2.8 0 1 0 2.8 2.7V3z"/></svg>'), ('https://x.com/ZRNcoffee', 'X (Twitter)', '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M4 4l7.5 10L4 20h2l6.3-5.6L17 20h3l-7.8-10.4L19.5 4h-2l-5.7 5.1L8 4z"/></svg>'), ('https://www.facebook.com/share/1APhPKwYXb/', 'Facebook', '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>'), ('https://www.threads.com/@zrncoffee', 'Threads', '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>')]
+SOC_CSS = '''.foot-social{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.foot-social a{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;color:var(--sub);background:var(--card);transition:background .2s,color .2s}
+.foot-social a:hover,.foot-social a:focus-visible{background:var(--dark);color:#fff}
+.foot-social svg{width:20px;height:20px}
+'''
 # Назви країн для заголовків карток моносортів (люди шукають «кава колумбія в зернах», а в назві сорту латиниця)
 COUNTRY = {'colombia': {'uk': 'Колумбія', 'ru': 'Колумбия'}, 'costarica': {'uk': 'Коста-Ріка', 'ru': 'Коста-Рика'},
            'elsalvador': {'uk': 'Сальвадор', 'ru': 'Сальвадор'}, 'guatemala': {'uk': 'Гватемала', 'ru': 'Гватемала'},
@@ -1850,6 +1857,7 @@ class Site:
       {sub_foot}
       <a href="#" data-cookie-settings>{'Налаштування cookie' if lang == 'uk' else 'Настройки cookie'}</a>
     </div>
+    <div class="foot-social" aria-label="{'ZRN Coffee у соцмережах' if lang == 'uk' else 'ZRN Coffee в соцсетях'}">{''.join(f'<a href="{h}" target="_blank" rel="noopener me" aria-label="{nm}" title="{nm}">{ic}</a>' for h, nm, ic in SOCIAL)}</div>
   </div>
 </footer>
 </body>
@@ -2903,7 +2911,7 @@ def main():
     site.merchant_feed()
     site.sitemap()
     site.report()
-    site.write('pages.css', CSS + SB_CSS + GAL_CSS + BLOG_CSS + LAND_CSS + TOPIC_CSS + ABOUT_CSS + (CW.CALC_CSS if CW else ''))
+    site.write('pages.css', CSS + SB_CSS + GAL_CSS + BLOG_CSS + LAND_CSS + TOPIC_CSS + ABOUT_CSS + SOC_CSS + (CW.CALC_CSS if CW else ''))
     if CW:
         site.write('calc.js', CW.js())
     # версії для скидання кешу браузера й Cloudflare: ?v=хеш змінюється разом із вмістом
